@@ -3,8 +3,9 @@ import { useStore } from '../store'
 import { setQuery, useRoute } from '../lib/router'
 import { Button, Choice, Empty, Field, Icon, PageHead, Skeleton, useToast } from '../components/ui'
 import { Modal } from '../components/Modal'
-import { GST_SLABS, UNITS, inr, uid } from '../lib/gst'
-const blank = () => ({ id: uid('prd'), name: '', brand: '', hsn: '', unit: 'Litre', pack: '', price: '', gst: 18, shade: '' })
+import { UNITS, inr, uid } from '../lib/gst'
+
+const blank = () => ({ id: uid('prd'), name: '', brand: '', hsn: '', unit: 'Litre', pack: '', price: '', shade: '' })
 const PACKS = { Litre: [1, 4, 10, 20], ML: [100, 200, 500], Kg: [1, 5, 10, 20, 40], Piece: [1, 6, 12], Tin: [1, 4, 10], Bucket: [10, 20], Carton: [6, 12, 24] }
 const HSN = ['3208', '3209', '3210', '3214', '3814']
 
@@ -13,7 +14,6 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
   const [err, setErr] = useState({})
   const set = (x) => setP((o) => ({ ...o, ...x }))
   const price = parseFloat(p.price) || 0
-  const withTax = price * (1 + Number(p.gst) / 100)
 
   const submit = (e) => {
     e.preventDefault()
@@ -23,7 +23,7 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
     if (!(price > 0)) er.price = 'Enter the price of one pack'
     setErr(er)
     if (Object.keys(er).length) { requestAnimationFrame(() => document.querySelector('.modal [aria-invalid="true"]')?.focus()); return }
-    onSave({ ...p, name: p.name.trim(), price, gst: Number(p.gst) })
+    onSave({ ...p, name: p.name.trim(), price })
   }
 
   return (
@@ -52,14 +52,13 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
               {(PACKS[p.unit] || []).map((n) => <button key={n} type="button" className="quick__b" aria-pressed={String(p.pack) === String(n)} onClick={() => set({ pack: String(n) })}>{n} {p.unit}</button>)}
             </div>
           </div>
-          <Field label="Price of one pack" error={err.price}>
+          <Field label="Price of one pack (before GST)" hint="GST is added when you make the bill" error={err.price}>
             {(a) => <div className="money"><span aria-hidden="true">&#8377;</span><input {...a} className="input input--money fig" name="price" inputMode="decimal" autoComplete="off" placeholder="0.00" value={p.price} onChange={(e) => set({ price: e.target.value.replace(/[^0-9.]/g, '') })} /></div>}
           </Field>
         </section>
 
         <section className="pform__sec" aria-labelledby="pf3">
-          <h3 id="pf3"><span className="pform__n">3</span>Tax</h3>
-          <Choice label="GST slab" value={p.gst} onChange={(g) => set({ gst: g })} options={GST_SLABS.map((g) => ({ value: g, label: `${g}%` }))} />
+          <h3 id="pf3"><span className="pform__n">3</span>HSN code</h3>
           <div className="field">
             <label className="field__label" htmlFor="pf-hsn">HSN code (optional)</label>
             <input id="pf-hsn" className="input fig" name="hsn" inputMode="numeric" autoComplete="off" aria-invalid={!!err.hsn || undefined} aria-describedby="pf-hsn-m" value={p.hsn} onChange={(e) => set({ hsn: e.target.value.replace(/\D/g, '').slice(0, 8) })} />
@@ -72,7 +71,7 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
 
         <p className="pform__sum" aria-live="polite">
           <span className="pform__sumname">{p.name.trim() || 'New product'}{p.pack ? `, ${p.pack} ${p.unit}` : ''}</span>
-          <span className="fig">{price > 0 ? `\u20B9${inr(price)} + ${p.gst}% GST = \u20B9${inr(withTax)}` : 'Price shows here with GST'}</span>
+          <span className="fig">{price > 0 ? `\u20B9${inr(price)} before GST` : 'GST is added on the bill'}</span>
         </p>
       </form>
     </Modal>
@@ -85,10 +84,10 @@ export function Products() {
   const toast = useToast()
   const q = (query.q || '').toLowerCase()
   const brand = query.brand || ''
-  const closeDialog = useCallback(() => setQuery({ edit: '' }), [])
   const editId = query.edit
   const brands = useMemo(() => [...new Set(data.products.map((p) => p.brand).filter(Boolean))], [data.products])
   const rows = useMemo(() => data.products.filter((p) => (!brand || p.brand === brand) && (!q || [p.name, p.brand, p.hsn, p.shade].some((v) => (v || '').toLowerCase().includes(q)))), [data.products, q, brand])
+  const closeDialog = useCallback(() => setQuery({ edit: '' }), [])
   const editing = editId === 'new' ? blank() : data.products.find((p) => p.id === editId)
 
   const del = (p) => {
@@ -109,11 +108,11 @@ export function Products() {
         )}
       </div>
       {state.status === 'loading' ? <Skeleton rows={6} />
-        : data.products.length === 0 ? <Empty title="No products yet" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add your first product</Button>}>Add each paint with its HSN code, pack size and GST slab. Bills pick them up from here.</Empty>
+        : data.products.length === 0 ? <Empty title="No products yet" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add your first product</Button>}>Add each paint with its HSN code, pack size and price. GST is added when you make a bill.</Empty>
         : rows.length === 0 ? <Empty title="No match">Try another name, brand or HSN.</Empty>
         : (
           <table className="tbl tbl--stack tbl--products">
-            <thead><tr><th scope="col">Product</th><th scope="col">HSN</th><th scope="col">Pack</th><th scope="col" className="r">Price</th><th scope="col" className="r">GST</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Product</th><th scope="col">HSN</th><th scope="col">Pack</th><th scope="col" className="r">Price before GST</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
@@ -121,7 +120,6 @@ export function Products() {
                   <td data-label="HSN" className="p-hsn fig">{p.hsn || 'None'}</td>
                   <td data-label="Pack" className="p-pack fig">{p.pack ? `${p.pack} ${p.unit}` : p.unit}</td>
                   <td data-label="Price" className="r fig tbl__amt">&#8377;{inr(p.price)}</td>
-                  <td data-label="GST" className="p-gst r fig">{p.gst}%</td>
                   <td className="tbl__act">
                     <Button variant="bare" icon="edit" aria-label={`Edit ${p.name}`} className="btn--icon" onClick={() => setQuery({ edit: p.id })} />
                     <Button variant="bare" icon="trash" aria-label={`Delete ${p.name}`} className="btn--icon" onClick={() => del(p)} />

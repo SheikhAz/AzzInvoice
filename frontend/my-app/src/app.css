@@ -7,7 +7,6 @@
 /* Hallmark · dismissed 29 · the owner asked for a glass add-product dialog, so the blur stays on the dialog panel and its scrim only, never on page surfaces */
 /* Hallmark · dismissed F24 · the glass dialog needs its light rim to read as a pane and the soft shadow only lifts the sheet off the scrim behind it */
 @import url("./tokens.css");
-
 @import url("./base.css");
 
 /* ---------- surfaces ---------- */
@@ -78,7 +77,7 @@ h2 { font-size: var(--text-section); }
 .seg__opt:active { background-color: var(--color-paper-3); }
 @media (max-width: 30rem) { .seg { display: flex; } .seg__opt { flex: 1 1 0; padding: 0 var(--space-xs); } .segwrap { justify-items: stretch; } }
 
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); overflow-x: auto; padding-block: var(--space-3xs); scrollbar-width: thin; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .chip { flex: none; min-height: 36px; padding: 0 var(--space-md); border: 1px solid var(--color-rule-2); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font-weight: 500; font-size: var(--text-md); cursor: pointer; white-space: nowrap; transition: background-color var(--dur-micro) var(--ease-out); }
 .chip:hover { background: var(--color-paper-3); }
 .chip:active { background: var(--color-paper-2); }
@@ -180,9 +179,11 @@ h2 { font-size: var(--text-section); }
   .tbl--items td[data-label="Amount"] { grid-column: 1 / 3; align-content: center; }
   .tbl--items td.tbl__act { grid-column: 3; text-align: end; align-self: end; }
 }
+
+
 /* Products on a phone: name and price on top, then HSN, pack and GST each with its label, actions at the end. */
 @container (max-width: 44rem) {
-  .tbl--stack.tbl--products tr { display: grid; grid-template-columns: 4.5rem 6.5rem 3.5rem 1fr; grid-template-areas: "main main main amt" "hsn pack gst act"; gap: var(--space-xs) var(--space-md); align-items: end; }
+  .tbl--stack.tbl--products tr { display: grid; grid-template-columns: 5rem 7rem 1fr; grid-template-areas: "main main amt" "hsn pack act"; gap: var(--space-xs) var(--space-md); align-items: end; }
   .tbl--products td { order: 0; min-width: 0; }
   .tbl--products td.tbl__main { grid-area: main; align-self: start; }
   .tbl--products td.tbl__amt { grid-area: amt; align-self: start; margin: 0; text-align: end; font-weight: 500; }
@@ -191,6 +192,7 @@ h2 { font-size: var(--text-section); }
   .tbl--products td.p-hsn, .tbl--products td.p-pack, .tbl--products td.p-gst { display: grid; gap: var(--space-3xs); color: var(--color-ink); font-size: var(--text-sm); }
   .tbl--stack.tbl--products td[data-label]:not(.tbl__main):not(.tbl__amt)::before { content: attr(data-label); font-size: var(--text-xs); color: var(--color-muted); }
 }
+
 /* ---------- states ---------- */
 .skel { display: grid; gap: var(--space-md); padding: var(--space-md) 0; }
 .skel__row { display: block; height: var(--space-lg); width: var(--w); border-radius: var(--radius-input); background: var(--color-paper-3); animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
@@ -328,6 +330,7 @@ td .sheet__strong { display: block; }
 .sheet__tot { display: grid; gap: var(--space-2xs); }
 .sheet__tot div { display: flex; justify-content: space-between; gap: var(--space-md); }
 .sheet__tot dt { color: var(--color-muted); }
+/* on-screen preview only: print and PDF stay plain */
 @media screen {
   .sheet__items tbody td:last-child { color: var(--sheet-gain); font-weight: 600; }
   .sheet dl dd.fig { color: var(--sheet-info); font-weight: 500; }
@@ -346,6 +349,7 @@ td .sheet__strong { display: block; }
 .previewbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
 .previewbar__acts, .previewfoot { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .previewfoot { margin-top: var(--space-md); }
+
 /* ---------- invoice filters ---------- */
 .filters { display: grid; gap: var(--space-md); padding: var(--space-md); margin-bottom: var(--space-md); }
 .filters__row { display: grid; gap: var(--space-md); align-items: end; }
@@ -364,10 +368,9 @@ td .sheet__strong { display: block; }
 .resultbar dt { font-size: var(--text-sm); color: var(--color-muted); }
 .resultbar dd { margin: 0; font-weight: 500; }
 
-/* ---------- dark theme ---------- */
+/* ---------- dark theme: same coral palette, lamp-lit instead of daylight ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-gain: oklch(76% 0.15 155); --color-loss: oklch(72% 0.17 25); --color-wait: oklch(80% 0.13 80); --color-info: oklch(76% 0.12 250);
   --color-error: oklch(70% 0.17 27); --color-success: oklch(72% 0.12 150);
   --color-paper: oklch(19% 0.01 45); --color-paper-2: oklch(23% 0.011 45); --color-paper-3: oklch(27.5% 0.012 45);
   --color-ink: oklch(95% 0.006 70); --color-ink-2: oklch(88% 0.008 65); --color-muted: oklch(73% 0.012 60);
@@ -375,20 +378,23 @@ td .sheet__strong { display: block; }
   --color-accent-2: oklch(74% 0.14 30); --color-focus: oklch(74% 0.15 30);
   --color-cotton: oklch(24.5% 0.011 50); --color-desk: oklch(17% 0.01 45); --color-print: oklch(94% 0.006 70);
   --color-board: oklch(94% 0.008 70); --color-board-type: oklch(20% 0.011 40); --color-paid: oklch(72% 0.14 33);
+  --color-gain: oklch(76% 0.15 155); --color-loss: oklch(72% 0.17 25); --color-wait: oklch(80% 0.13 80); --color-info: oklch(76% 0.12 250);
   --tex-cotton: none; --shade: 5% 0.01 40; --lit: 42% 0.01 60;
 }
 :root[data-theme="dark"] .btn--ink, :root[data-theme="dark"] .btn--card, :root[data-theme="dark"] .toast { text-shadow: none; }
-/* The bill stays on light paper in dark mode, like the printed copy. */
+/* The bill itself stays on light paper in dark mode, like the printed copy. */
 :root[data-theme="dark"] .sheet {
   color-scheme: light;
   --color-cotton: var(--sheet-cotton); --color-print: var(--sheet-print); --color-muted: var(--sheet-muted);
   --color-rule: var(--sheet-rule); --color-rule-2: var(--sheet-rule-2); --color-paid: var(--sheet-paid);
   --tex-cotton: url("cotton.svg"); --shade: 32% 0.03 50; --lit: 100% 0.005 80;
 }
+
+
 /* ---------- glass dialog (add / edit product) ---------- */
 .modal { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; align-items: end; justify-items: center; }
 .modal__scrim { position: absolute; inset: 0; background: oklch(var(--deep) / 0.5); backdrop-filter: blur(6px); animation: fade var(--dur-short) var(--ease-out); }
-.modal__panel { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr);  grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; max-width: 36rem; max-height: 94dvh; overflow: hidden; border-radius: 20px 20px 0 0; border: 1px solid oklch(var(--lit) / 0.5); border-bottom: 0;
+.modal__panel { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; max-width: 36rem; max-height: 94dvh; overflow: hidden; border-radius: 20px 20px 0 0; border: 1px solid oklch(var(--lit) / 0.5); border-bottom: 0;
   background: linear-gradient(145deg, color-mix(in oklch, var(--color-cotton) 86%, transparent), color-mix(in oklch, var(--color-cotton) 70%, transparent));
   backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 1px 0 oklch(var(--lit) / 0.7), inset 0 0 0 1px oklch(var(--lit) / 0.12), 0 -20px 50px -20px oklch(var(--deep) / 0.5);
   animation: sheetup var(--dur-long) var(--ease-out); }
@@ -430,6 +436,16 @@ td .sheet__strong { display: block; }
 .pform__sum { display: grid; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md); border: 1px dashed var(--color-rule-2); border-radius: var(--radius-card); font-size: var(--text-sm); }
 .pform__sumname { font-weight: 600; overflow-wrap: anywhere; }
 @media (pointer: coarse) { .choice__b, .quick__b { min-height: 44px; } }
+/* ---------- PDF colour picker (settings) ---------- */
+.pdft { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+@media (min-width: 40rem) { .pdft { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pdft__b { display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-sm); border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font-size: var(--text-md); font-weight: 500; text-align: start; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.pdft__b:hover { background: var(--color-paper-3); }
+.pdft__b:active { background: var(--color-paper-2); }
+.pdft__b[aria-checked="true"] { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); background: var(--color-paper-2); }
+.pdft__sw { display: grid; grid-template-columns: 2fr 1fr; width: 100%; height: 28px; border-radius: var(--radius-input); overflow: hidden; border: 1px solid var(--color-rule-2); }
+.pdft__sw i { display: block; }
+.pdft__sw i:first-child { background: var(--sw-a); } .pdft__sw i:last-child { background: var(--sw-b); }
 /* ---------- create bill dialog ---------- */
 .billdlg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
 .billdlg__sheet { display: none; }
@@ -447,7 +463,7 @@ td .sheet__strong { display: block; }
 .line__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm); }
 .line__name { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .line__sub { display: block; font-size: var(--text-sm); color: var(--color-muted); }
-.line__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: var(--space-sm); align-items: end; }
+.line__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); align-items: end; }
 .line__amt { display: flex; justify-content: space-between; margin: 0; padding-top: var(--space-xs); border-top: 1px solid var(--color-rule); font-weight: 500; }
 .line__amt span:first-child { color: var(--color-muted); font-weight: 400; }
 .stepper { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: stretch; border: 1px solid var(--color-muted); border-radius: var(--radius-input); background: var(--color-cotton); overflow: hidden; }
@@ -466,10 +482,11 @@ td .sheet__strong { display: block; }
 .modal__total strong { font-size: var(--text-xl); font-weight: 600; }
 @media (min-width: 40rem) { .modal__total { flex: 1 1 auto; justify-content: flex-start; gap: var(--space-md); } }
 @media (pointer: coarse) { .stepper button { min-height: 44px; } .stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .skel__row, .toast, .spin { animation: none; }
-  .btn, .seg__opt, .chip, .input, .topnav__a, .dots__b::before { transition: none; }
   .modal__panel, .modal__scrim { animation: none; } .modal__sheen { display: none; }
+  .skel__row, .toast, .spin { animation: none; }
+  .btn, .seg__opt, .chip, .input, .topnav__a, .dots__b::before, .filters__range { transition: none; }
 }
 @media print {
   .topbar, .tabbar, .toast-area, .skip, .pagehead, .previewbar, .previewfoot { display: none !important; }

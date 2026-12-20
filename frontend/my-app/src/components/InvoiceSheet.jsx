@@ -4,6 +4,8 @@ import { num, amountInWords, fmtDate, inr, qtyFmt, STATES, statusOf } from '../l
 export function InvoiceSheet({ inv, biz, paper = 'a4', live = false }) {
   const gst = inv.mode === 'gst'
   const k = inv.calc
+  const rates = [...new Set(k.lines.map((l) => Number(l.gstRate)))]
+  const rateTag = (label, div = 1) => (rates.length === 1 ? `${label} @ ${rates[0] / div}%` : label)
   const status = live ? null : statusOf(inv)
   const c = inv.customer
   const hasLines = k.lines.length > 0
@@ -78,8 +80,8 @@ export function InvoiceSheet({ inv, biz, paper = 'a4', live = false }) {
           {k.discount > 0 && <div><dt>Discount</dt><dd className="fig">-{inr(k.discount)}</dd></div>}
           {gst && <div><dt>Taxable value</dt><dd className="fig">{inr(k.taxable)}</dd></div>}
           {gst && (k.inter
-            ? <div><dt>IGST</dt><dd className="fig">{inr(k.igst)}</dd></div>
-            : <><div><dt>CGST</dt><dd className="fig">{inr(k.cgst)}</dd></div><div><dt>SGST</dt><dd className="fig">{inr(k.sgst)}</dd></div></>)}
+            ? <div><dt>{rateTag('IGST')}</dt><dd className="fig">{inr(k.igst)}</dd></div>
+            : <><div><dt>{rateTag('CGST', 2)}</dt><dd className="fig">{inr(k.cgst)}</dd></div><div><dt>{rateTag('SGST', 2)}</dt><dd className="fig">{inr(k.sgst)}</dd></div></>)}
           {hasLines && k.roundOff !== 0 && <div><dt>Round off</dt><dd className="fig">{k.roundOff > 0 ? '+' : ''}{inr(k.roundOff)}</dd></div>}
           <div className="sheet__grand"><dt>Total</dt><dd className="fig">&#8377;{inr(k.grand)}</dd></div>
         </dl>

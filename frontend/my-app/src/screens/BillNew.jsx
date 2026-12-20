@@ -5,7 +5,7 @@ import { Button, Choice, Field, Icon, Segmented, Select, useToast } from '../com
 import { Modal } from '../components/Modal'
 import { GstinLookup } from '../components/GstinLookup'
 import { InvoiceSheet } from '../components/InvoiceSheet'
-import { calcInvoice, checkGstin, fmtDate, inr, num, STATE_LIST, STATES, todayISO, uid } from '../lib/gst'
+import { calcInvoice, checkGstin, fmtDate, GST_SLABS, inr, num, STATE_LIST, STATES, todayISO, uid } from '../lib/gst'
 
 const blankCustomer = () => ({ id: '', legalName: '', tradeName: '', gstin: '', address: '', stateCode: '', phone: '' })
 const MODES = ['Cash', 'UPI', 'Bank', 'Cheque']
@@ -163,7 +163,7 @@ function Step1({ draft, set, setCust, business, data, number, err, setErr, onSub
 function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
   const [q, setQ] = useState('')
   const hits = products.filter((p) => !q || [p.name, p.brand, p.hsn, p.shade].some((v) => (v || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 5)
-  const add = (p) => { set({ items: [...draft.items, { key: uid('ln'), productId: p.id, name: p.name, hsn: p.hsn, unit: p.unit, pack: p.pack, qty: '1', rate: String(p.price), discount: '0', gst: p.gst }] }); setQ(''); setErr({ ...err, items: '' }) }
+  const add = (p) => { set({ items: [...draft.items, { key: uid('ln'), productId: p.id, name: p.name, hsn: p.hsn, unit: p.unit, pack: p.pack, qty: '1', rate: String(p.price), discount: '0', gst: p.gst ?? 18 }] }); setQ(''); setErr({ ...err, items: '' }) }
   const upd = (i, patch) => set({ items: draft.items.map((it, n) => (n === i ? { ...it, ...patch } : it)) })
   const dec = (s) => s.replace(/[^0-9.]/g, '')
 
@@ -205,6 +205,7 @@ function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
                   </div>
                   <label className="field"><span className="field__label">Rate</span><span className="money"><span aria-hidden="true">&#8377;</span><input className="input input--cell input--rs fig" aria-label={`Rate, ${it.name}`} inputMode="decimal" value={it.rate} onChange={(e) => upd(i, { rate: dec(e.target.value) })} /></span></label>
                   <label className="field"><span className="field__label">Discount</span><span className="money money--end"><input className="input input--cell fig" aria-label={`Discount percent, ${it.name}`} inputMode="decimal" value={it.discount} onChange={(e) => upd(i, { discount: String(Math.min(100, num(dec(e.target.value)))) })} /><span aria-hidden="true">%</span></span></label>
+                  {gst && <label className="field"><span className="field__label">GST</span><Select aria-label={`GST percent, ${it.name}`} value={String(it.gst)} onChange={(e) => upd(i, { gst: Number(e.target.value) })} options={GST_SLABS.map((g) => ({ value: String(g), label: `${g}%` }))} /></label>}
                 </div>
                 <p className="line__amt"><span>Line total</span><span className="fig">&#8377;{inr(calc.lines[i]?.taxable || 0)}</span></p>
               </li>

@@ -6,6 +6,7 @@ import { BusinessForm } from './Entry'
 import { download, gstr1Rows, toCsv } from '../lib/services'
 import { todayISO, fmtDate } from '../lib/gst'
 import { getThemePref, setThemePref } from '../lib/theme'
+import { PDF_THEMES } from '../lib/pdf'
 
 export function Settings() {
   const { state, business, data, dispatch } = useStore()
@@ -75,6 +76,21 @@ export function Settings() {
         <h2 id="s-look">Appearance</h2>
         <Segmented showLabel label="Theme" value={theme} onChange={(v) => { setTheme(v); setThemePref(v) }} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} />
         <p className="muted">System follows your phone. Printed and shared bills always stay on light paper.</p>
+      </section>
+            <section className="setsec" aria-labelledby="s-pdf">
+        <h2 id="s-pdf">Bill PDF colours</h2>
+        <div className="pdft" role="radiogroup" aria-label="PDF colour theme">
+          {PDF_THEMES.map((t) => {
+            const on = (business.pdfTheme || 'green') === t.id
+            return (
+              <button key={t.id} type="button" role="radio" aria-checked={on} className="pdft__b" onClick={() => dispatch({ type: 'saveBiz', biz: { ...business, pdfTheme: t.id } })}>
+                <span className="pdft__sw" style={{ '--sw-a': `rgb(${t.band.join(',')})`, '--sw-b': `rgb(${t.accent.join(',')})` }} aria-hidden="true"><i /><i /></span>
+                <span>{t.name}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="muted">Used for the PDF you download or share. The bill on screen keeps its own look.</p>
       </section>
       <section className="setsec" aria-labelledby="s-tpl">
         <h2 id="s-tpl">Invoice template and printer</h2>
