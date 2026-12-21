@@ -3,7 +3,7 @@ import { Button, Field, Segmented, Select, Icon } from '../components/ui'
 import { GstinLookup } from '../components/GstinLookup'
 import { useStore, defaultBiz } from '../store'
 import { go } from '../lib/router'
-import { hashPassword } from '../lib/services'
+import { authApi, bizApi } from '../lib/api'
 import { checkGstin, STATE_LIST, invoiceNumber } from '../lib/gst'
 
 const SLIDES = [
@@ -65,7 +65,7 @@ export function Onboarding({ loading }) {
 
 export function Auth({ mode }) {
   const { state, dispatch } = useStore()
-  const signup = mode === 'signup' || !state.account
+  const signup = mode === 'signup'
   const [login, setLogin] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState({})
@@ -80,15 +80,20 @@ export function Auth({ mode }) {
     setErr(er)
     if (Object.keys(er).length) { document.querySelector('[aria-invalid="true"]')?.focus(); return }
     setBusy(true)
-    const hash = await hashPassword(login, pw)
-    setBusy(false)
-    if (signup) {
-      dispatch({ type: 'signup', account: { login: login.trim(), hash } })
-      go(state.businesses.length ? '/' : '/setup')
-    } else if (state.account.login.toLowerCase() === login.trim().toLowerCase() && state.account.hash === hash) {
-      dispatch({ type: 'signin' }); go(state.businesses.length ? '/' : '/setup')
-    } else { setErr({ pw: 'That mobile or email and password do not match' }); document.querySelector('[name="password"]')?.focus() }
+    try {
+      const res = await (signup ? authApi.signup : authApi.login)(login.trim(), pw)
+      const shops = await bizApi.list(res.token).catch(() => [])
+      dispatch({ type: 'signin', account: { login: res.user.login }, token: res.token, businesses: shops })
+      const keepsShop = !state.account || state.account.login === res.user.login
+      go(shops.length || (keepsShop && state.businesses.length) ? '/' : '/setup')
+    } catch (x) {
+      const f = x.fields || {}
+      setErr({ login: f.login, pw: f.password || (!f.login ? x.message : '') })
+      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus())
+    } finally { setBusy(false) }
   }
+
+  const swap = (to) => { setErr({}); setPw(''); go(to) }
 
   return (
     <div className="auth wrap">
@@ -97,11 +102,13 @@ export function Auth({ mode }) {
         <h1>{signup ? 'Create your account' : 'Welcome back'}</h1>
         <p className="lead">{signup ? 'One account for your shop, or several.' : 'Sign in to your shop.'}</p>
         <Field label="Mobile number or email" name="username" autoComplete="username" inputMode="email" value={login} onChange={(e) => setLogin(e.target.value)} error={err.login} />
-        <Field label="Password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw} hint={signup ? 'Stored on this device only' : ''} />
-        <Button type="submit" variant="ink" disabled={busy} className="btn--block">{signup ? 'Create account' : 'Log in'}</Button>
-        {state.account && signup
-          ? <p className="auth__alt">An account already exists on this device. <a href="#/login">Log in</a></p>
-          : !signup && <p className="auth__alt">New here? <button type="button" className="linkbtn" onClick={() => { dispatch({ type: 'logout' }); go('/signup') }}>Create a new account</button></p>}
+        <Field label="Password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw} hint={signup ? 'At least 6 characters' : ''} />
+        <Button type="submit" variant="ink" disabled={busy} className="btn--block">{busy ? 'Please wait' : signup ? 'Create account' : 'Log in'}</Button>
+        <p className="auth__alt">
+          {signup
+            ? <>Already have an account? <button type="button" className="linkbtn" onClick={() => swap('/login')}>Log in</button></>
+            : <>New here? <button type="button" className="linkbtn" onClick={() => swap('/signup')}>Create an account</button></>}
+        </p>
       </form>
     </div>
   )

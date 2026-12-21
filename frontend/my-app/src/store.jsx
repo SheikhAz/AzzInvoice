@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useReducer, useRef, useCallback, useMemo } from 'react'
 import { calcInvoice, invoiceNumber, uid, paidOf, dueOf, todayISO, fyOf } from './lib/gst'
+import { configureApi, authApi, bizApi } from './lib/api'
+import { syncGstDirectory, watchGstins } from './lib/gstCache'
 
 const KEY = 'rangbill.v1'
-const empty = () => ({ v: 1, onboarded: false, account: null, signedIn: false, activeBiz: null, businesses: [], data: {} })
+const empty = () => ({ v: 1, onboarded: false, account: null, token: null, signedIn: false, activeBiz: null, businesses: [], data: {} })
 const emptyData = () => ({ customers: [], products: [], invoices: [] })
 
 export const defaultBiz = () => ({
@@ -20,9 +22,19 @@ function reducer(s, a) {
     case 'fail': return { ...s, status: 'error', error: a.error }
     case 'replace': return { ...a.state, status: 'ready' }
     case 'onboarded': return { ...s, onboarded: true }
-    case 'signup': return { ...s, account: a.account, signedIn: true }
-    case 'signin': return { ...s, signedIn: true }
-    case 'logout': return { ...s, signedIn: false }
+    // a.account = { login }, a.token from the server. A different person on a shared device never sees the previous shop's data.
+    case 'signin': {
+      const other = s.account && s.account.login !== a.account.login
+      const base = other ? { ...empty(), onboarded: true } : s
+      // Shops saved on the server win; shops that only exist on this device stay and get uploaded by the sync effect.
+      const remote = a.businesses || []
+      const ids = new Set(remote.map((b) => b.id))
+      const businesses = [...remote, ...base.businesses.filter((b) => !ids.has(b.id))]
+      const data = { ...base.data }
+      for (const b of businesses) data[b.id] = data[b.id] || emptyData()
+      return { ...base, account: a.account, token: a.token, signedIn: true, businesses, data, activeBiz: businesses.some((b) => b.id === base.activeBiz) ? base.activeBiz : businesses[0]?.id || null }
+    }
+    case 'logout': return { ...s, signedIn: false, token: null }
     case 'saveBiz': {
       const exists = s.businesses.some((b) => b.id === a.biz.id)
       const businesses = exists ? s.businesses.map((b) => (b.id === a.biz.id ? a.biz : b)) : [...s.businesses, a.biz]
@@ -72,7 +84,21 @@ const Ctx = createContext(null)
 export function StoreProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, { ...empty(), status: 'loading' })
   const loaded = useRef(false)
-
+  const tokenRef = useRef(null)
+  tokenRef.current = state.token
+  useEffect(() => { configureApi({ getToken: () => tokenRef.current, onUnauthorized: () => dispatch({ type: 'logout' }) }) }, [])
+  useEffect(() => {
+    if (state.status !== 'ready' || !state.signedIn || !state.token) return
+    authApi.me().catch(() => {})
+  }, [state.status])
+  const gstStarted = useRef(false)
+  useEffect(() => {
+    if (state.status !== 'ready' || !state.signedIn || !state.token) return
+    const list = Object.values(state.data).flatMap((d) => (d.customers || []).map((c) => c.gstin)).filter(Boolean)
+    watchGstins(list)
+      .then((added) => { if (added > 0 || !gstStarted.current) { gstStarted.current = true; return syncGstDirectory() } })
+      .catch(() => {})
+  }, [state.status, state.signedIn, state.token, state.data])
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY)
@@ -90,7 +116,15 @@ export function StoreProvider({ children }) {
       localStorage.setItem(KEY, JSON.stringify(persist))
     } catch { /* storage full or blocked: the app keeps working in memory */ }
   }, [state])
-
+  const synced = useRef(new Map())
+  useEffect(() => {
+    if (state.status !== 'ready' || !state.signedIn || !state.token) return
+    for (const b of state.businesses) {
+      const snap = JSON.stringify(b)
+      if (synced.current.get(b.id) === snap) continue
+      bizApi.save(b).then(() => synced.current.set(b.id, snap)).catch(() => {})
+    }
+  }, [state.status, state.signedIn, state.token, state.businesses])
   const business = state.businesses.find((b) => b.id === state.activeBiz) || null
   const data = (state.activeBiz && state.data[state.activeBiz]) || emptyData()
   const value = useMemo(() => ({ state, dispatch, business, data }), [state, business, data])

@@ -3,6 +3,7 @@ import { useStore, defaultBiz } from '../store'
 import { go, setQuery, useRoute } from '../lib/router'
 import { Button, Empty, PageHead, Segmented, useToast, Icon } from '../components/ui'
 import { BusinessForm } from './Entry'
+import { authApi } from '../lib/api'
 import { download, gstr1Rows, toCsv } from '../lib/services'
 import { todayISO, fmtDate } from '../lib/gst'
 import { getThemePref, setThemePref } from '../lib/theme'
@@ -114,7 +115,7 @@ export function Settings() {
       </section>
 
       <section className="setsec setsec--last">
-        <Button icon="logout" onClick={() => { dispatch({ type: 'logout' }); go('/login') }}>Log out</Button>
+        <Button icon="logout" onClick={() => { authApi.logout().catch(() => {}); dispatch({ type: 'logout' }); go('/login') }}>Log out</Button>
       </section>
     </>
   )

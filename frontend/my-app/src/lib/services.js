@@ -1,34 +1,23 @@
 import { checkGstin, STATES } from './gst'
+import { api } from './api'
+import { localGst, saveLocalGst } from './gstCache'
 
-/**
- * GSTIN lookup adapter.
- * Set VITE_GST_API_URL to an endpoint that accepts ?gstin=... and answers JSON like
- *   { legalName, tradeName, address, stateCode, status: "Active" | "Cancelled" | "Suspended" }
- * Without it, nothing is invented: the GSTIN is checked offline (format, state, checksum)
- * and only the state code is filled from it.
- */
 export async function lookupGstin(raw) {
   const check = checkGstin(raw)
   if (!check.ok) return { ok: false, error: check.msg || 'Enter the 15-character GSTIN' }
-  const url = import.meta.env.VITE_GST_API_URL
-  if (!url) {
-    return { ok: true, connected: false, stateCode: check.stateCode, stateName: STATES[check.stateCode], gstin: check.gstin }
-  }
+
+  const hit = await localGst(check.gstin)
+  if (hit) return { ok: true, connected: true, source: 'device', stateCode: check.stateCode, ...hit }
+
   try {
-    const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}gstin=${check.gstin}`)
-    if (!res.ok) throw new Error(`Lookup answered ${res.status}`)
-    const j = await res.json()
+    const j = await api(`/gst/lookup/?gstin=${check.gstin}`)
+    saveLocalGst({ ...j, gstin: check.gstin })
     return { ok: true, connected: true, gstin: check.gstin, stateCode: j.stateCode || check.stateCode, ...j }
   } catch (e) {
+    if (e.status === 503) return { ok: true, connected: false, stateCode: check.stateCode, stateName: STATES[check.stateCode], gstin: check.gstin }
+    if (e.status === 404) return { ok: false, error: 'No business found for this GSTIN. Check the number.' }
     return { ok: false, error: navigator.onLine ? 'The lookup did not answer. Enter the details by hand.' : 'No internet. Enter the details by hand.' }
   }
-}
-
-// Local-only account. Swap these two for a server (OTP, real sessions) when there is one.
-const enc = new TextEncoder()
-export async function hashPassword(login, password) {
-  const buf = await crypto.subtle.digest('SHA-256', enc.encode(`rangbill:${login.toLowerCase()}:${password}`))
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 export function download(name, text, type = 'text/csv;charset=utf-8') {
