@@ -1,0 +1,59 @@
+name: billio
+description: GST and simple bills for paint distributors and shop owners.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+  # material_ui (the replacement for package:flutter/material.dart) needs 3.47+.
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+
+  # state and navigation
+  flutter_riverpod: ^3.3.0
+  go_router: ^18.0.0
+
+  # network, config, storage
+  http: ^1.7.0
+  flutter_dotenv: ^6.0.0
+  shared_preferences: ^2.5.0
+  path_provider: ^2.1.5
+  flutter_secure_storage: ">=10.0.0 <12.0.0"
+  cryptography: ^2.7.0
+  connectivity_plus: ^7.0.0
+
+  # PDF, print, share, backup files
+  pdf: ^3.12.0
+  printing: ">=5.14.0 <7.0.0"
+  share_plus: ">=12.0.0 <14.0.0"
+  file_picker: ^13.6.3
+  image_picker: ^1.2.4
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env
+    - assets/textures/cotton.png
+  fonts:
+    - family: GeneralSans
+      fonts:
+        - asset: assets/fonts/GeneralSans-Regular.otf
+          weight: 400
+        - asset: assets/fonts/GeneralSans-Medium.otf
+          weight: 500
+        - asset: assets/fonts/GeneralSans-Semibold.otf
+          weight: 600
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/GeistMono-Regular.otf
+          weight: 400

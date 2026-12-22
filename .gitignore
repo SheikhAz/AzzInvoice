@@ -2,3 +2,4 @@ bill/
 *.env
 *__pycache__
 *migrations
+billio
