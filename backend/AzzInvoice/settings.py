@@ -10,8 +10,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('SECRET_KEY')
 
 DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()
+]
 
+# Render automatically sets this environment variable
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# Needed for Django /admin/ login over HTTPS on Render
+CSRF_TRUSTED_ORIGINS = [
+    f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1')
+]
 # Application definition
 
 INSTALLED_APPS = [
@@ -60,7 +71,11 @@ WSGI_APPLICATION = 'AzzInvoice.wsgi.application'
 DATABASE_URL = os.environ.get('DATABASE_URL')
 if DATABASE_URL:
     DATABASES = {
-        'default': dj_database_url.parse(DATABASE_URL)
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=not DEBUG,
+        )
     }
 else:
     DATABASES = {
@@ -102,10 +117,6 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {'auth': '20/min', 'gst': '60/min'},
 }
 
-# The React app runs on another origin in development (Vite, port 5173).
-CORS_ALLOWED_ORIGINS = [
-    o.strip() for o in os.environ.get('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if o.strip()
-]
 GST_API_URL = os.environ.get('GST_API_URL', '')
 GST_API_KEY = os.environ.get('GST_API_KEY', '')
 GST_CACHE_DAYS = int(os.environ.get('GST_CACHE_DAYS', '90'))
