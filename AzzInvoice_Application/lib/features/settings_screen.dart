@@ -103,37 +103,13 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
       if (j is! Map<String, dynamic> || j['v'] != 1 || j['businesses'] is! List) {
         throw const FormatException('shape');
       }
-      final next = AppState.fromJson(j);
+      final next = AppState.fromJson(j).withoutSample();
       ref.read(storeProvider.notifier).update((_) => next);
       toast.show('Backup restored');
     } catch (_) {
       toast.show('That file is not a AzzInvoice backup');
     }
     if (mounted) setState(() => _restoreBusy = false);
-  }
-
-  void _clearSample(Business business) {
-    final shop = ref.read(storeProvider).shop;
-    ref
-        .read(storeProvider.notifier)
-        .update(
-          (s) => s.seed(
-            customers: [
-              for (final c in shop.customers)
-                if (!c.sample) c,
-            ],
-            products: [
-              for (final p in shop.products)
-                if (!p.sample) p,
-            ],
-            invoices: [
-              for (final i in shop.invoices)
-                if (!i.sample) i,
-            ],
-            next: business.next,
-          ),
-        );
-    ToastHost.of(context).show('Sample data removed');
   }
 
   void _logout() {
@@ -171,10 +147,6 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
         if (i.date.startsWith(_month)) i,
     ];
     final gstCount = monthInv.where((i) => i.mode == 'gst').length;
-    final hasSample =
-        shop.invoices.any((i) => i.sample) ||
-        shop.customers.any((c) => c.sample) ||
-        shop.products.any((p) => p.sample);
     final invN = shop.invoices.length,
         cusN = shop.customers.length,
         proN = shop.products.length;
@@ -400,12 +372,6 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
           busy: _restoreBusy,
           onPressed: _restore,
         ),
-        if (hasSample)
-          AppButton(
-            label: 'Remove sample data',
-            icon: AppIcons.trash,
-            onPressed: () => _clearSample(business),
-          ),
       ]),
     ]);
 

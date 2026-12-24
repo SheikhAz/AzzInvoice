@@ -8,7 +8,7 @@ import '../features/customers_screen.dart';
 import '../features/home_screen.dart';
 import '../features/invoices_screen.dart';
 import '../features/lock_screen.dart';
-import '../features/placeholders.dart' hide AuthScreen, WelcomeScreen, SetupScreen, HomeScreen, InvoicesScreen;
+import '../features/placeholders.dart' hide AuthScreen, WelcomeScreen, SetupScreen, InvoicesScreen;
 import '../features/preview_screen.dart';
 import '../features/products_screen.dart';
 import '../features/settings_screen.dart';

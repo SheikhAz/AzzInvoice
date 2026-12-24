@@ -130,6 +130,24 @@ class AppState {
 
   // ---- reducer actions ----
 
+  /// Removes sample records from every business. Returns this state if there are none.
+  AppState withoutSample() {
+    final found = data.values.any(
+      (s) => s.customers.any((c) => c.sample) || s.products.any((p) => p.sample) || s.invoices.any((i) => i.sample),
+    );
+    if (!found) return this;
+    return _with(
+      data: {
+        for (final e in data.entries)
+          e.key: ShopData(
+            customers: [...e.value.customers.where((c) => !c.sample)],
+            products: [...e.value.products.where((p) => !p.sample)],
+            invoices: [...e.value.invoices.where((i) => !i.sample)],
+          ),
+      },
+    );
+  }
+
   AppState setOnboarded() => _with(onboarded: true);
 
   /// A different person on a shared device never sees the previous shop's data.
@@ -234,15 +252,4 @@ class AppState {
       ),
     );
   }
-
-  /// Sets all of the active business's records ('seed'). Used by sample data.
-  AppState seed({
-    required List<Customer> customers,
-    required List<Product> products,
-    required List<Invoice> invoices,
-    required int next,
-  }) => _withShop(
-    ShopData(customers: customers, products: products, invoices: invoices),
-    businesses: [for (final b in businesses) b.id == activeBiz ? b.copyWith(next: next > b.next ? next : b.next) : b],
-  );
 }

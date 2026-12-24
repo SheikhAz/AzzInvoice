@@ -2,9 +2,10 @@ import { useEffect } from 'react'
 import { StoreProvider, useStore } from './store'
 import { ToastProvider, ErrorBox, Button } from './components/ui'
 import { Shell } from './components/Shell'
-import { useRoute, go } from './lib/router'
+import { useRoute, go, A } from './lib/router'
 import { Onboarding, Auth, Setup } from './screens/Entry'
 import { Home } from './screens/Home'
+import { Landing } from './screens/Landing'
 import { BillNew } from './screens/BillNew'
 import { Preview } from './screens/Preview'
 import { Invoices } from './screens/Invoices'
@@ -37,6 +38,7 @@ function Routes() {
   useEffect(() => {
     if (loading) return
     const open = ['/login', '/signup']
+    if (path === '/about' || (path === '/' && !state.signedIn)) return // public pages
     if (!state.onboarded && !state.signedIn) { if (path !== '/welcome') go('/welcome', { replace: true }); return }
     if (!state.signedIn) { if (!open.includes(path)) go(state.account ? '/login' : '/signup', { replace: true }); return }
     if (!business && path !== '/setup') { go('/setup', { replace: true }); return }
@@ -45,6 +47,8 @@ function Routes() {
 
   if (loading) return <Onboarding loading />
   if (state.status === 'error' && !state.signedIn) return <div className="wrap auth"><ErrorBox title="Saved data could not be read" action={<Button onClick={() => { localStorage.removeItem('rangbill.v1'); location.reload() }}>Start fresh</Button>}>The browser would not return what was saved.</ErrorBox></div>
+  if (path === '/about') return <Landing section="about" />
+  if (path === '/' && !state.signedIn) return <Landing />
   if (!state.onboarded && !state.signedIn) return <Onboarding />
   if (!state.signedIn) return <Auth mode={path === '/signup' ? 'signup' : 'login'} />
   if (!business) return <Setup />
@@ -60,7 +64,7 @@ function Routes() {
   else if (seg[0] === 'products') view = <Products />
   else if (seg[0] === 'settings') view = <Settings />
   else view = <Home />
-  return <Shell path={path}>{view}</Shell>
+  return <Shell path={path}>{view}<p className="aboutlink"><A to="/about">About AzzInvoice and its developer</A></p></Shell>
 }
 
 export default function App() {

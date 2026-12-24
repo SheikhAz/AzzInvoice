@@ -1,10 +1,9 @@
-// TEMPORARY screens, only to exercise routing, saving and sample data.
+// TEMPORARY screens, only to exercise routing and saving.
 // Stages 3 to 8 replace them with the real screens.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/nav.dart';
-import '../core/services/sample.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/invoice_table.dart';
 import '../core/widgets/shell.dart';
@@ -108,59 +107,6 @@ class SetupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _Entry([const PageHead(title: 'Set up your shop'), _note(context, 3)]);
-}
-
-class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final business = ref.watch(storeProvider.select((s) => s.business));
-    final shop = ref.watch(storeProvider.select((s) => s.shop));
-    final nav = ref.read(navProvider);
-    if (business == null) return const SizedBox.shrink();
-    return _Page([
-      PageHead(
-        title: business.owner.isEmpty
-            ? 'Today'
-            : 'Hello, ${business.owner.split(' ').first}',
-      ),
-      _note(context, 4),
-      Text(
-        '${shop.invoices.length} invoices, ${shop.customers.length} customers, ${shop.products.length} products saved.',
-      ),
-      const SizedBox(height: Space.md),
-      Wrap(
-        spacing: Space.sm,
-        runSpacing: Space.sm,
-        children: [
-          AppButton(
-            label: 'Create new bill',
-            icon: AppIcons.plus,
-            variant: ButtonVariant.ink,
-            onPressed: () => nav.go('/bill/new'),
-          ),
-          if (shop.invoices.isEmpty)
-            AppButton(
-              label: 'Try with sample paint-shop data',
-              onPressed: () {
-                final s = sampleSet(business);
-                ref
-                    .read(storeProvider.notifier)
-                    .update(
-                      (a) => a.seed(
-                        customers: s.customers,
-                        products: s.products,
-                        invoices: s.invoices,
-                        next: s.next,
-                      ),
-                    );
-              },
-            ),
-        ],
-      ),
-    ]);
-  }
 }
 
 class InvoicesScreen extends ConsumerWidget {

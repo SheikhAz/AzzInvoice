@@ -8,7 +8,6 @@ import '../core/widgets/invoice_table.dart';
 import '../core/widgets/shell.dart';
 import '../core/widgets/ui.dart';
 import '../state/store.dart';
-import '../core/services/sample.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -76,16 +75,9 @@ class HomeScreen extends ConsumerWidget {
       if (invoices.isEmpty)
         EmptyState(
           title: 'No bills yet',
-          message: 'Your bills show up here with their payment status. Sample data can be removed from Settings.',
+          message: 'Your bills show up here with their payment status.',
           actions: [
             AppButton(label: 'Create your first bill', icon: AppIcons.plus, variant: ButtonVariant.ink, onPressed: () => nav.go('/bill/new')),
-            AppButton(
-              label: 'Try with sample paint-shop data',
-              onPressed: () {
-                final s = sampleSet(business);
-                ref.read(storeProvider.notifier).update((a) => a.seed(customers: s.customers, products: s.products, invoices: s.invoices, next: s.next));
-              },
-            ),
           ],
         ),
     ];

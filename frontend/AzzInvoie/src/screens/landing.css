@@ -1,0 +1,101 @@
+/* Public home page. Uses the app's tokens, so light and dark themes follow automatically. */
+.land { padding-bottom: var(--space-2xl); }
+.land__top { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-paper); border-bottom: 1px solid var(--color-rule); }
+.land__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 60px; }
+.land__logo { text-decoration: none; }
+.land__nav { display: flex; align-items: center; gap: var(--space-md); white-space: nowrap; }
+.land__hero { display: grid; gap: var(--space-xl); padding-block: var(--space-xl); }
+.land__pitch h1 { font-size: clamp(2rem, 6vw, 3.25rem); max-width: 16ch; }
+.land__pitch .lead { margin-top: var(--space-md); }
+.land__cta { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+.land__bill { align-self: center; padding: var(--space-lg); display: grid; gap: var(--space-xs); transform: rotate(1.5deg); }
+.land__bill p { display: flex; justify-content: space-between; gap: var(--space-md); }
+.land__billhead { padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule-2); }
+.land__sub { font-size: var(--text-sm); color: var(--color-muted); }
+.land__total { padding-top: var(--space-sm); border-top: 1px solid var(--color-rule-2); font-weight: 600; font-size: var(--text-lg); }
+.land__sec { margin-top: var(--space-2xl); scroll-margin-top: 80px; }
+.land__sec h2 { font-size: var(--text-2xl); margin-bottom: var(--space-lg); }
+.land__features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-xl) var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.land__features li { display: grid; gap: var(--space-xs); align-content: start; }
+.land__features svg { color: var(--color-accent-2); }
+.land__features p, .land__steps p { color: var(--color-muted); }
+.land__steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.land__steps li { counter-increment: step; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); padding-block: var(--space-md); border-top: 1px solid var(--color-rule); }
+.land__steps li::before { content: counter(step); grid-row: span 2; font-family: var(--font-outlier); font-size: var(--text-xl); color: var(--color-accent-2); }
+.land__app { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-xl) var(--space-lg); }
+.land__app h2 { margin-bottom: var(--space-xs); }
+.land__intro { display: grid; gap: var(--space-md); margin-bottom: var(--space-xl); }
+.land__intro h2 { margin: 0; }
+.land__name { font-size: var(--text-xl); font-weight: 600; }
+.land__part { display: grid; gap: var(--space-md); padding-block: var(--space-xl); border-top: 1px solid var(--color-rule-2); }
+.land__part h3 { display: flex; align-items: baseline; gap: var(--space-sm); font-size: var(--text-lg); }
+.land__part h3 .fig { color: var(--color-accent-2); }
+.land__part > div { display: grid; gap: var(--space-md); max-width: 65ch; }
+.land__part h4, .land__part h5 { margin: 0; line-height: 1.2; }
+.land__part h4 { font-size: var(--text-2xl); }
+.land__part h5 { font-size: var(--text-md); margin-top: var(--space-xs); }
+.land__part ul { margin: 0; padding-inline-start: 1.2em; }
+.land__stack { display: grid; margin: 0; }
+.land__stack div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2xs) var(--space-md); padding-block: var(--space-xs); border-bottom: 1px solid var(--color-rule); }
+.land__stack dt { color: var(--color-muted); }
+.land__stack dd { margin: 0; font-weight: 500; }
+.land__motto { font-size: var(--text-xl); font-weight: 600; line-height: 1.35; }
+.aboutlink { margin-top: var(--space-xl); font-size: var(--text-sm); color: var(--color-muted); }
+@media (min-width: 48rem) {
+  .land__hero { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; padding-block: var(--space-3xl); }
+  .land__part { grid-template-columns: 14rem minmax(0, 1fr); }
+}
+
+/* Motion. `translate` is used so the tilt on the example bill is kept. */
+.land { overflow-x: clip; }
+.land__top { transition: translate 0.35s ease; }
+.land__top[data-hidden='true']:not(:focus-within) { translate: 0 -100%; }
+
+.land [data-reveal] { transition: opacity 0.45s ease, translate 0.45s ease; }
+.land [data-reveal='out'] { opacity: 0; translate: 0 24px; }
+.land [data-reveal='in'] { opacity: 1; translate: 0 0; transition: opacity 0.6s ease var(--delay), translate 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--delay); }
+.land [data-reveal]:focus-within { opacity: 1; translate: 0 0; }
+.land .land__bill[data-reveal='out'] { translate: 0 32px; scale: 0.96; }
+.land .land__bill[data-reveal] { transition-property: opacity, translate, scale, transform; }
+
+.land__features svg { transition: scale 0.25s ease; }
+.land__cta .btn:active, .land__app .btn:active { scale: 0.97; }
+@media (hover: hover) {
+  .land__features li:hover svg { scale: 1.2; }
+  .land__bill:hover { transform: rotate(0deg); }
+}
+
+/* Phones */
+@media (max-width: 47.99rem) {
+  .land__bar { gap: var(--space-xs); }
+  .land__nav { gap: var(--space-sm); }
+  .land__nav a, .land__nav button { display: inline-flex; align-items: center; min-height: 44px; }
+  .land__hero { gap: var(--space-lg); padding-block: var(--space-lg); }
+  .land__pitch h1 { font-size: clamp(1.75rem, 8.5vw, 2.5rem); text-wrap: balance; }
+  .land__cta { flex-direction: column; }
+  .land__cta .btn, .land__app .btn { width: 100%; justify-content: center; min-height: 48px; }
+  .land__bill { margin-inline: var(--space-2xs); padding: var(--space-md); }
+  .land__sec { margin-top: var(--space-xl); scroll-margin-top: 72px; }
+  .land__features { gap: var(--space-lg); }
+  .land__features li { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-sm); align-items: center; }
+  .land__features p { grid-column: 2; }
+  .land__steps li { grid-template-columns: 2rem minmax(0, 1fr); }
+  .land__app { flex-direction: column; align-items: stretch; padding: var(--space-lg) var(--space-md); }
+  .land__part { padding-block: var(--space-lg); }
+  .land__stack div { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land__top, .land__features svg { transition: none; }
+}
+
+/* Download button while the file is starting */
+.land__dl[aria-busy='true'] { cursor: progress; position: relative; overflow: hidden; }
+.land__dl[aria-busy='true']::after { content: ''; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; background: var(--color-accent-2); animation: land-slide 1.2s ease-in-out infinite; }
+.land__spin { flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: land-spin 0.8s linear infinite; }
+@keyframes land-spin { to { rotate: 1turn; } }
+@keyframes land-slide { from { translate: -100% 0; } to { translate: 250% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .land__dl[aria-busy='true']::after { animation: none; width: 100%; }
+  .land__spin { animation-duration: 2s; }
+}

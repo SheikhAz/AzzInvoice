@@ -131,3 +131,4 @@ CORS_ALLOWED_ORIGINS = [
 GST_API_URL = os.environ.get('GST_API_URL', '')
 GST_API_KEY = os.environ.get('GST_API_KEY', '')
 GST_CACHE_DAYS = int(os.environ.get('GST_CACHE_DAYS', '90'))
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
