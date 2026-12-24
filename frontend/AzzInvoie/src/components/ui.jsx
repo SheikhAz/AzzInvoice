@@ -182,7 +182,7 @@ export function PageHead({ title, back, children }) {
   return (
     <div className="pagehead">
       <div className="pagehead__t">
-        {back && <a href={`#${back}`} className="btn btn--bare btn--icon" aria-label="Back"><Icon name="back" /></a>}
+        {back && <a href={back} className="btn btn--bare btn--icon" aria-label="Back"><Icon name="back" /></a>}
         <h1>{title}</h1>
       </div>
       {children && <div className="pagehead__a">{children}</div>}

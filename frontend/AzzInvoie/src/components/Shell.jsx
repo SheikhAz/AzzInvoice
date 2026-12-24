@@ -49,7 +49,7 @@ export function Shell({ path, children }) {
         <div className="topbar__in wrap">
           <BusinessSwitcher />
           <nav className="topnav" aria-label="Main">
-            {TABS.map((t) => <a key={t.to} href={`#${t.to}`} className="topnav__a" aria-current={t.match(path) ? 'page' : undefined}>{t.label}</a>)}
+            {TABS.map((t) => <a key={t.to} href={t.to} className="topnav__a" aria-current={t.match(path) ? 'page' : undefined}>{t.label}</a>)}
           </nav>
           <p className="syncstat" role="status">
             <Icon name={online ? 'cloud' : 'cloudoff'} size={18} />
@@ -60,7 +60,7 @@ export function Shell({ path, children }) {
       <main className="main wrap" id="main">{children}</main>
       <nav className="tabbar" aria-label="Main">
         {TABS.map((t) => (
-          <a key={t.to} href={`#${t.to}`} className="tabbar__a" aria-current={t.match(path) ? 'page' : undefined}>
+          <a key={t.to} href={t.to} className="tabbar__a" aria-current={t.match(path) ? 'page' : undefined}>
             <Icon name={t.icon} size={22} /><span>{t.label}</span>
           </a>
         ))}
