@@ -7,6 +7,7 @@ import { Onboarding, Auth, Setup } from './screens/Entry'
 import { Home } from './screens/Home'
 import { Landing } from './screens/Landing'
 import { BillNew } from './screens/BillNew'
+import { QuickBill } from './screens/QuickBill'
 import { Preview } from './screens/Preview'
 import { Invoices } from './screens/Invoices'
 import { Customers, CustomerDetail } from './screens/Customers'
@@ -57,6 +58,7 @@ function Routes() {
   const seg = path.split('/').filter(Boolean)
   if (path === '/') view = <Home />
   else if (path === '/bill/new') view = <BillNew key={query.edit || query.copy || query.customer || 'new'} />
+  else if (path === '/bill/quick') view = <QuickBill key={business.id} />
   else if (seg[0] === 'invoice' && seg[1]) view = <Preview id={seg[1]} key={seg[1]} />
   else if (seg[0] === 'invoices') view = <Invoices />
   else if (seg[0] === 'customers' && seg[1]) view = <CustomerDetail id={seg[1]} key={seg[1]} />

@@ -32,7 +32,10 @@ export function Home() {
     <>
       <div className="homehead">
         <div><h1>{business.owner ? `Hello, ${business.owner.split(' ')[0]}` : 'Today'}</h1><p className="lead">Bills for {business.name}</p></div>
-        <Button variant="ink" icon="plus" className="homehead__cta" onClick={() => go('/bill/new')}>Create new bill</Button>
+        <div className="homehead__btns">
+          <Button icon="file" onClick={() => go('/bill/quick')}>Quick bill</Button>
+          <Button variant="ink" icon="plus" onClick={() => go('/bill/new')}>Create new bill</Button>
+        </div>
       </div>
 
       <dl className="ledgerstrip stock">

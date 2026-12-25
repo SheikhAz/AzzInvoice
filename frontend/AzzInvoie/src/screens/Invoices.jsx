@@ -40,7 +40,7 @@ export function Invoices() {
 
   return (
     <>
-      <PageHead title="Invoices"><Button variant="ink" icon="plus" onClick={() => go('/bill/new')}>Create new bill</Button></PageHead>
+      <PageHead title="Invoices"><Button icon="file" onClick={() => go('/bill/quick')}>Quick bill</Button><Button variant="ink" icon="plus" onClick={() => go('/bill/new')}>Create new bill</Button></PageHead>
 
       <section className="filters stock" aria-label="Find invoices">
         <div className="search"><Icon name="search" size={18} /><input className="input" type="search" name="q" aria-label="Search invoices" placeholder="Invoice number, customer or GSTIN" value={query.q || ''} onChange={(e) => setQuery({ q: e.target.value })} /></div>

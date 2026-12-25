@@ -140,9 +140,15 @@ h2 { font-size: var(--text-section); }
 .tabbar__a:active { background: var(--color-paper-2); }
 .tabbar__a[aria-current="page"] { color: var(--color-accent-2); }
 .main { container-type: inline-size; padding-top: var(--space-lg); padding-bottom: calc(60px + var(--space-xl)); min-height: calc(100dvh - 56px); }
+/* The About link sits at the bottom of the screen on short pages, just above the tab bar, and after the content on long ones. */
+.main { position: relative; padding-bottom: calc(60px + env(safe-area-inset-bottom) + 4rem); }
+.aboutlink { position: absolute; inset-inline: var(--space-md); bottom: calc(60px + env(safe-area-inset-bottom) + var(--space-sm)); margin: 0; max-width: none; text-align: center; font-size: var(--text-sm); }
+@media (min-width: 60rem) { .aboutlink { inset-inline: var(--space-lg); bottom: var(--space-md); } }
 .pagehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-md); }
 .pagehead__t { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
 .pagehead__t h1 { overflow-wrap: anywhere; }
+.pagehead__a { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+@media (max-width: 40rem) { .pagehead__a { width: 100%; } .pagehead__a .btn { flex: 1 1 0; } }
 .block { margin-top: var(--space-xl); }
 .block__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); margin-bottom: var(--space-sm); }
 
@@ -257,7 +263,8 @@ h2 { font-size: var(--text-section); }
 
 /* ---------- home ---------- */
 .homehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-md); }
-@media (max-width: 40rem) { .homehead__cta { width: 100%; } }
+@media (max-width: 40rem) { .homehead__btns { width: 100%; } .homehead__btns .btn { flex: 1 1 0; } }
+.homehead__btns { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .ledgerstrip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: var(--space-lg) 0 var(--space-md); }
 .ledgerstrip__c { padding: var(--space-md); min-width: 0; }
 .ledgerstrip__c:nth-child(n+3) { border-top: 1px solid var(--color-rule); }
@@ -316,6 +323,14 @@ h2 { font-size: var(--text-section); }
 .totals__grand dt { color: var(--color-ink); font-weight: 600; }
 .payblock { display: grid; gap: var(--space-sm); }
 .payblock .form__sub { margin-top: 0; }
+
+/* ---------- quick bill ---------- */
+.quickbill, .quickbill__steps { max-width: 44rem; margin-inline: auto; }
+.quickbill__steps { list-style: none; padding: 0; margin-block: 0 var(--space-lg); flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
+.quickbill .gstin > .tag { justify-self: start; }
+.quickbill__saved { max-height: 17rem; overflow-y: auto; margin: 0; }
+.quickbill__saved [aria-pressed="true"] { background: var(--color-paper-3); }
+.quickbill__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-sm); }
 
 /* ---------- the bill, as cotton stationery ---------- */
 .sheetwrap { margin-block: var(--space-md); }
@@ -507,7 +522,7 @@ td .sheet__strong { display: block; }
   .btn, .seg__opt, .chip, .input, .topnav__a, .dots__b::before, .filters__range { transition: none; }
 }
 @media print {
-  .topbar, .tabbar, .toast-area, .skip, .pagehead, .previewbar, .previewfoot { display: none !important; }
+  .topbar, .tabbar, .toast-area, .skip, .pagehead, .previewbar, .previewfoot, .aboutlink { display: none !important; }
   .main { padding: 0 !important; min-height: 0; }
   body { background: transparent; }
   .sheet { box-shadow: none; background-image: none; background-color: transparent; border-radius: 0; padding: 0; }
