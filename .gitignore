@@ -1,5 +1,45 @@
-bill/
-*.env
-*__pycache__
-*migrations
-billio
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Django
+*.log
+staticfiles/
+media/
+local_settings.py
+
+# Database
+*.sqlite3
+*.db
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Migrations
+# Keep Django migrations tracked!
+# Do not ignore migrations/
+
+# Frontend dependencies
+node_modules/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Billing generated files
+*.pdf
