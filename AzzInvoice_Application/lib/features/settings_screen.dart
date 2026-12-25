@@ -104,7 +104,7 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
         throw const FormatException('shape');
       }
       final next = AppState.fromJson(j).withoutSample();
-      ref.read(storeProvider.notifier).update((_) => next);
+      ref.read(storeProvider.notifier).update((s) => s.restoreBackup(next));
       toast.show('Backup restored');
     } catch (_) {
       toast.show('That file is not a AzzInvoice backup');

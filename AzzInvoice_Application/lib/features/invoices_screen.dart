@@ -9,6 +9,7 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/invoice_table.dart';
 import '../core/widgets/shell.dart';
 import '../core/widgets/ui.dart';
+import '../state/device.dart';
 import '../state/store.dart';
 import 'package:go_router/go_router.dart';
 
@@ -154,12 +155,14 @@ class _InvoicesState extends ConsumerState<InvoicesScreen> {
             invoice: inv,
             onOpen: (i) => nav.go('/invoice/${i.id}'),
             onDuplicate: (i) => nav.go('/bill/new?copy=${i.id}'),
-            onEdit: (i) => nav.go('/bill/new?edit=${i.id}'),
+            onEdit: (i) => isMine(i) ? nav.go('/bill/new?edit=${i.id}') : toast.show('Created on another device. Edit it there.'),
             onPaid: (i) {
+              if (!isMine(i)) return toast.show('Created on another device. Mark it paid there.');
               store.update((s) => s.markPaid(i.id));
               toast.show('${i.number} marked paid');
             },
             onDelete: (i) {
+              if (!isMine(i)) return toast.show('Created on another device. Delete it there.');
               store.update((s) => s.deleteInvoice(i.id));
               toast.show('Deleted ${i.number}', action: (label: 'Undo', run: () => store.update((s) => s.restoreInvoice(i))));
             },

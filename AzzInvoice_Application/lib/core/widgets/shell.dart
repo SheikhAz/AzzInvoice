@@ -38,6 +38,8 @@ class Shell extends StatelessWidget {
     required this.onAddBusiness,
     required this.child,
     this.online = true,
+    this.syncText = 'Saved on this device',
+    this.onSync,
   });
 
   final String path;
@@ -46,6 +48,8 @@ class Shell extends StatelessWidget {
   final ValueChanged<String> onNavigate, onSwitchBusiness;
   final VoidCallback onAddBusiness;
   final bool online;
+  final String syncText;
+  final VoidCallback? onSync;
 
   /// Usually a [PageScroll].
   final Widget child;
@@ -173,11 +177,14 @@ class _TopBar extends StatelessWidget {
                       children: [
                         AppIcon(shell.online ? AppIcons.cloud : AppIcons.cloudoff, size: 18, color: c.muted),
                         Flexible(
-                          child: Text(
-                            shell.online ? 'Saved on this device' : 'Offline, saving on this device',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.body(c.muted, size: FontSizes.sm),
+                          child: GestureDetector(
+                            onTap: shell.onSync,
+                            child: Text(
+                              shell.online ? shell.syncText : 'Offline, saving on this device',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.body(c.muted, size: FontSizes.sm),
+                            ),
                           ),
                         ),
                       ],

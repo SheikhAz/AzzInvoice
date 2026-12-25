@@ -61,6 +61,16 @@ Future<Map> gstLookup(String gstin, String? token) async => await _send('GET', '
 Future<void> saveBusiness(Business b, String token) async =>
     await _send('PUT', '/businesses/${Uri.encodeComponent(b.id)}/', body: b.toJson(), token: token);
 
+Future<void> pushSync(String device, List<Map<String, dynamic>> changes, String token) async =>
+    await _send('POST', '/sync/', body: {'device': device, 'changes': changes}, token: token);
+
+Future<Map> pullSync(int offset, String? since, String token) async =>
+    await _send('GET', '/sync/?offset=$offset${since == null ? '' : '&since=${Uri.encodeQueryComponent(since)}'}', token: token) as Map;
+
+Future<List<Business>> listBusinesses(String token) async => [
+  for (final b in await _send('GET', '/businesses/', token: token) as List) Business.fromJson((b as Map).cast()),
+];
+
 /// Throws [ApiError] with status 401 when the server no longer knows this user.
 Future<void> checkSession(String token) async => await _send('GET', '/auth/me/', token: token);
 

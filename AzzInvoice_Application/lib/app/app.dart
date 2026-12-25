@@ -5,6 +5,7 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/ui.dart';
 import '../state/biz_sync.dart';
 import '../state/store.dart';
+import '../state/sync.dart';
 import 'router.dart';
 
 class BillioApp extends ConsumerWidget {
@@ -13,6 +14,7 @@ class BillioApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(bizSyncProvider);
+    ref.watch(syncProvider);
     return MaterialApp.router(
       title: 'AzzInvoice',
       debugShowCheckedModeBanner: false,

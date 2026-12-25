@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/widgets/shell.dart';
 import '../state/online.dart';
 import '../state/store.dart';
+import '../state/sync.dart';
 import 'nav.dart';
 
 class AppShell extends ConsumerWidget {
@@ -18,6 +19,7 @@ class AppShell extends ConsumerWidget {
     final active = ref.watch(storeProvider.select((s) => s.activeBiz));
     final online = ref.watch(onlineProvider).value ?? true;
     final nav = ref.read(navProvider);
+    final sync = ref.watch(syncStatusProvider);
 
     return PopScope(
       canPop: !nav.canGoBack,
@@ -27,6 +29,10 @@ class AppShell extends ConsumerWidget {
       child: Shell(
         path: path,
         online: online,
+        syncText: sync.error.isNotEmpty
+            ? 'Not synced: ${sync.error} Tap to retry'
+            : sync.at == null ? 'Saved on this device' : 'Synced to your account',
+        onSync: ref.read(syncProvider),
         businesses: [for (final b in businesses) (id: b.id, name: b.name)],
         activeBusinessId: active ?? '',
         onNavigate: nav.go,

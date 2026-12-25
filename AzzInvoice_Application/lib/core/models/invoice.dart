@@ -242,6 +242,7 @@ class Invoice {
     this.payments = const [],
     this.createdAt = '',
     this.sample = false,
+    this.deviceId,
   });
 
   factory Invoice.fromJson(Map<String, dynamic> j) => Invoice(
@@ -256,7 +257,11 @@ class Invoice {
     payments: [for (final p in (j['payments'] as List? ?? const [])) Payment.fromJson((p as Map).cast())],
     createdAt: _s(j['createdAt']),
     sample: j['sample'] == true,
+    deviceId: j['deviceId'] as String?,
   );
+
+  /// The device that made the bill.
+  final String? deviceId;
 
   /// [date] is yyyy-mm-dd; [mode] is 'gst' or 'simple'.
   final String id, number, date, mode, vehicle, createdAt;
@@ -268,7 +273,10 @@ class Invoice {
 
   bool get isGst => mode == 'gst';
 
+  Invoice withDevice(String device) => Invoice.fromJson({...toJson(), 'deviceId': device});
+
   Invoice withPayments(List<Payment> next) => Invoice(
+    deviceId: deviceId,
     id: id,
     number: number,
     date: date,
@@ -293,6 +301,7 @@ class Invoice {
     'calc': calc.toJson(),
     'payments': [for (final p in payments) p.toJson()],
     'createdAt': createdAt,
+    if (deviceId != null) 'deviceId': deviceId,
     if (sample) 'sample': true,
   };
 }

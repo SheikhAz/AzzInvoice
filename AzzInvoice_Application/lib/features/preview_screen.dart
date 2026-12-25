@@ -14,6 +14,7 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/invoice_sheet.dart';
 import '../core/widgets/shell.dart';
 import '../core/widgets/ui.dart';
+import '../state/device.dart';
 import '../state/store.dart';
 
 class PreviewScreen extends ConsumerStatefulWidget {
@@ -152,7 +153,7 @@ class _PreviewState extends ConsumerState<PreviewScreen> {
                   options: const [Option('a4', 'A4'), Option('thermal', 'Thermal')],
                   onChanged: (v) => setState(() => _paper = v),
                 ),
-                Wrap(
+                if (isMine(inv)) Wrap(
                   spacing: Space.sm,
                   runSpacing: Space.sm,
                   children: [
@@ -188,8 +189,8 @@ class _PreviewState extends ConsumerState<PreviewScreen> {
                 spacing: Space.sm,
                 runSpacing: Space.sm,
                 children: [
-                  AppButton(label: 'Edit bill', icon: AppIcons.edit, onPressed: () => nav.go('/bill/new?edit=${inv.id}')),
-                  AppButton(label: 'Create another bill', icon: AppIcons.plus, onPressed: () => nav.go('/bill/new')),
+                  if (isMine(inv)) AppButton(label: 'Edit bill', icon: AppIcons.edit, onPressed: () => nav.go('/bill/new?edit=${inv.id}')),
+                  AppButton(label: 'Quick bill', icon: AppIcons.plus, onPressed: () => nav.go('/bill/quick')),
                 ],
               ),
             ),
