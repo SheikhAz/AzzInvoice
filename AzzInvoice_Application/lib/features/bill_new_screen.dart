@@ -10,10 +10,12 @@ import '../core/models/invoice.dart';
 import '../core/models/product.dart';
 import '../core/services/gst.dart';
 import '../core/services/gst_lookup.dart';
+import '../core/services/quick.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/gstin_lookup.dart';
 import '../core/widgets/invoice_sheet.dart';
 import '../core/widgets/modal.dart';
+import '../core/widgets/payment_date.dart';
 import '../core/widgets/ui.dart';
 import '../state/online.dart';
 import '../state/store.dart';
@@ -118,8 +120,11 @@ class _Draft {
     required this.paidAmt,
     required this.payMode,
     required this.gstStatus,
+    this.payDate = '',
   });
 
+  /// When the money was received. Empty means today.
+  final String payDate;
   final String mode, date, vehicle, payStatus, paidAmt, payMode, gstStatus;
   final Customer customer;
   final List<_Line> items;
@@ -134,6 +139,7 @@ class _Draft {
     String? paidAmt,
     String? payMode,
     String? gstStatus,
+    String? payDate,
   }) => _Draft(
     mode: mode ?? this.mode,
     date: date ?? this.date,
@@ -144,6 +150,7 @@ class _Draft {
     paidAmt: paidAmt ?? this.paidAmt,
     payMode: payMode ?? this.payMode,
     gstStatus: gstStatus ?? this.gstStatus,
+    payDate: payDate ?? this.payDate,
   );
 }
 
@@ -195,6 +202,7 @@ _Draft _initialDraft({
         paidAmt: paid > 0 && paid < src.calc.grand ? _numText(paid) : '',
         payMode: src.payments.isNotEmpty ? src.payments.first.mode : 'Cash',
         gstStatus: base.gstStatus,
+        payDate: src.payments.isEmpty || src.payments.first.date == todayISO() ? '' : src.payments.first.date,
       );
     }
     return base.copyWith(mode: src.mode, vehicle: src.vehicle, customer: src.customer, items: items);
@@ -421,7 +429,12 @@ class _BillNewDialogState extends ConsumerState<BillNewDialog> {
         bizState: biz.stateCode,
         custState: customer.stateCode,
       ),
-      payments: amount > 0 ? [Payment(date: _draft.date, amount: amount, mode: _draft.payMode)] : const [],
+      payments: paymentsFor(
+        previous: editing?.payments ?? const [],
+        amount: amount,
+        date: _draft.payDate.isEmpty ? todayISO() : _draft.payDate,
+        mode: _draft.payMode,
+      ),
       createdAt: _isoNow(),
     );
     ref.read(storeProvider.notifier).update((s) => s.saveInvoice(inv, customer: customer, bump: editing == null));
@@ -1048,7 +1061,7 @@ class _BillNewDialogState extends ConsumerState<BillNewDialog> {
             label: 'Status',
             value: _draft.payStatus,
             options: const [Option('paid', 'Paid'), Option('partial', 'Partial'), Option('pending', 'On credit')],
-            onChanged: (v) => setState(() => _draft = _draft.copyWith(payStatus: v)),
+            onChanged: (v) => setState(() => _draft = _draft.copyWith(payStatus: v, payDate: '')),
           ),
           if (_draft.payStatus == 'partial') KeyedSubtree(key: _paidErrKey, child: paidField),
           if (_draft.payStatus != 'pending')
@@ -1058,6 +1071,8 @@ class _BillNewDialogState extends ConsumerState<BillNewDialog> {
               options: [for (final m in _modes) Option(m, m)],
               onChanged: (v) => setState(() => _draft = _draft.copyWith(payMode: v)),
             ),
+          if (_draft.payStatus != 'pending')
+            PaymentDate(value: _draft.payDate, onChanged: (v) => setState(() => _draft = _draft.copyWith(payDate: v))),
         ],
       ),
     );

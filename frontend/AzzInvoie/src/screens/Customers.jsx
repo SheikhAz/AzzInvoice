@@ -4,8 +4,9 @@ import { A, go, setQuery, useRoute } from '../lib/router'
 import { Button, Empty, Field, PageHead, Select, Skeleton, useToast, Icon, Tag,Segmented } from '../components/ui'
 import { GstinLookup } from '../components/GstinLookup'
 import { InvoiceTable } from '../components/InvoiceTable'
-import { checkGstin, inr, STATE_LIST, STATES, todayISO, uid, num } from '../lib/gst'
+import { checkGstin, dueOf as billDue, inr, STATE_LIST, STATES, todayISO, uid, num } from '../lib/gst'
 import { Modal } from '../components/Modal'
+import { isMine } from '../lib/device'
 
 const blank = () => ({ id: uid('cus'), legalName: '', tradeName: '', gstin: '', address: '', stateCode: '', phone: '' })
 
@@ -89,7 +90,7 @@ export function Customers() {
         : data.customers.length === 0 ? <Empty title="No customers saved" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ add: '1' })}>Add a customer</Button>}>Save your distributors once. Their GSTIN, address and state fill into every new bill.</Empty>
         : rows.length === 0 ? <Empty title={onlyDue ? 'Nobody owes you anything' : 'No match'}>{onlyDue ? 'Every saved customer is settled.' : 'Try another name, phone or GSTIN.'}</Empty>
         : (
-          <table className="tbl tbl--stack">
+          <table className="tbl tbl--stack tbl--customers">
             <thead><tr><th scope="col">Customer</th><th scope="col">GSTIN</th><th scope="col">Phone</th><th scope="col" className="r">Pending due</th></tr></thead>
             <tbody>
               {rows.map((c) => (
@@ -120,12 +121,14 @@ export function CustomerDetail({ id }) {
   if (!c) return <Empty title="Customer not found" action={<Button onClick={() => go('/customers')}>Back to customers</Button>}>They may have been removed.</Empty>
   const bills = data.invoices.filter((i) => i.customer.id === c.id)
   const due = dueOf(c.id)
+  // Payments can be recorded only against bills made on this device.
+  const payable = Math.round(bills.filter(isMine).reduce((a, i) => a + billDue(i), 0) * 100) / 100
 
   const pay = (e) => {
     e.preventDefault()
     const n = num(amt)
     if (n <= 0) return setErr('Enter the amount received')
-    if (n > due) return setErr(`That is more than the ₹${inr(due)} due`)
+    if (n > payable) return setErr(`That is more than the ₹${inr(payable)} due on bills made on this device`)
     dispatch({ type: 'recordPayment', customerId: c.id, amount: n, mode, date: todayISO() })
     setAmt(''); setErr(''); toast(`Recorded \u20B9${inr(n)} from ${c.tradeName || c.legalName}`)
   }
@@ -160,13 +163,13 @@ export function CustomerDetail({ id }) {
 
       <section className="block" aria-labelledby="ledger">
         <div className="block__head"><h2 id="ledger">Credit ledger</h2><p className="duesum">Pending <span className="fig">&#8377;{inr(due)}</span></p></div>
-        {due > 0 ? (
+        {payable > 0 ? (
           <form className="payform" onSubmit={pay} noValidate>
             <Field label="Amount received" name="amount" inputMode="decimal" autoComplete="off" value={amt} onChange={(e) => { setAmt(e.target.value.replace(/[^0-9.]/g, '')); setErr('') }} error={err} />
             <Field label="Mode">{(p) => <Select {...p} value={mode} onChange={(e) => setMode(e.target.value)} options={['Cash', 'UPI', 'Bank', 'Cheque']} />}</Field>
             <Button type="submit" variant="ink">Record payment</Button>
           </form>
-        ) : <p className="muted">{bills.length ? 'All settled.' : 'No bills for this customer yet.'}</p>}
+        ) : <p className="muted">{due > 0 ? 'These bills were made on another device. Record the payment there.' : bills.length ? 'All settled.' : 'No bills for this customer yet.'}</p>}
         {bills.length > 0 && <InvoiceTable invoices={bills} showCustomer={false} />}
       </section>
     </>

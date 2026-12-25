@@ -53,7 +53,7 @@ export function Shell({ path, children }) {
           </nav>
           <p className="syncstat" role="status">
             <Icon name={online ? 'cloud' : 'cloudoff'} size={18} />
-            <span>{online ? 'Saved on this device' : 'Offline, saving on this device'}</span>
+            <SyncText online={online} />
           </p>
         </div>
       </header>
@@ -67,4 +67,11 @@ export function Shell({ path, children }) {
       </nav>
     </>
   )
+}
+
+function SyncText({ online }) {
+  const { syncInfo, syncNow } = useStore()
+  if (!online) return <span>Offline, saving on this device</span>
+  if (syncInfo.error) return <button type="button" className="linkbtn" title={syncInfo.error} onClick={syncNow}>Not synced: {syncInfo.error} Tap to retry</button>
+  return <span>{syncInfo.at ? 'Synced to your account' : 'Saved on this device'}</span>
 }

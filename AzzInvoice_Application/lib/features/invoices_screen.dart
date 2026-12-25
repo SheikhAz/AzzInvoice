@@ -72,7 +72,13 @@ class _InvoicesState extends ConsumerState<InvoicesScreen> {
     ]);
 
     final head = <Widget>[
-      PageHead(title: 'Invoices', action: create('Create new bill')),
+      PageHead(
+        title: 'Invoices',
+        action: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
+          AppButton(label: 'Quick bill', icon: AppIcons.file, onPressed: () => nav.go('/bill/quick')),
+          create('Create new bill'),
+        ]),
+      ),
       StockSurface(
         padding: const EdgeInsets.all(Space.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

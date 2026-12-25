@@ -149,7 +149,8 @@ export async function buildInvoicePdf(inv, biz) {
   }
   if (k.roundOff) rows.push(['Round off', `${k.roundOff > 0 ? '+ ' : '- '}${inr(Math.abs(k.roundOff))}`])
   rows.push(['Total', `Rs. ${inr(k.grand)}`])
-  if (paid > 0) rows.push([`Paid${inv.payments?.[0]?.date ? ` (${fmtDate(inv.payments[0].date)})` : ''}`, `Rs. ${inr(paid)}`])
+  // One row for each payment, with the date it was received.
+  for (const p of inv.payments || []) rows.push([`Paid${p.date ? ` (${fmtDate(p.date)})` : ''}`, `Rs. ${inr(p.amount)}`])
   autoTable(doc, {
     startY: top, body: rows, theme: 'plain', tableWidth: tw, margin: { left: tx },
     styles: { fontSize: 9.5, cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: 2 }, textColor: INK },

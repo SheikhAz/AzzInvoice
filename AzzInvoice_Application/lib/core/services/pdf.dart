@@ -471,11 +471,9 @@ Future<Uint8List> buildInvoicePdf(Invoice inv, Business biz) async {
     ],
     if (k.roundOff != 0) ['Round off', '${k.roundOff > 0 ? '+ ' : '- '}${inr(k.roundOff.abs())}'],
     ['Total', 'Rs. ${inr(k.grand)}'],
-    if (paid > 0)
-      [
-        'Paid${inv.payments.isNotEmpty && inv.payments.first.date.isNotEmpty ? ' (${fmtDate(inv.payments.first.date)})' : ''}',
-        'Rs. ${inr(paid)}',
-      ],
+    // One row for each payment, with the date it was received.
+    for (final p in inv.payments)
+      ['Paid${p.date.isNotEmpty ? ' (${fmtDate(p.date)})' : ''}', 'Rs. ${inr(p.amount)}'],
   ];
   final totBody = <List<_Txt>>[
     for (final r in rows)
@@ -614,7 +612,6 @@ Future<Uint8List> buildThermalInvoicePdf(Invoice inv, Business biz) async {
   final gst = inv.mode == 'gst';
   final k = inv.calc;
   final c = inv.customer;
-  final paid = paidOf(inv);
   final hasLines = k.lines.isNotEmpty;
   final rates = <double>[];
   for (final l in k.lines) {
@@ -745,18 +742,18 @@ Future<Uint8List> buildThermalInvoicePdf(Invoice inv, Business biz) async {
               pw.Text('Rs. ${inr(k.grand)}', style: s(12, bold: true)),
             ],
           ),
-          if (paid > 0)
+          for (final p in inv.payments)
             pw.Padding(
               padding: pw.EdgeInsets.only(top: 1.5 * mm),
               child: pw.Row(
                 children: [
                   pw.Expanded(
                     child: pw.Text(
-                      'Paid${inv.payments.isNotEmpty && inv.payments.first.date.isNotEmpty ? ' (${fmtDate(inv.payments.first.date)})' : ''}',
+                      'Paid${p.date.isNotEmpty ? ' (${fmtDate(p.date)})' : ''}',
                       style: s(9, color: grey),
                     ),
                   ),
-                  pw.Text('Rs. ${inr(paid)}', style: s(9)),
+                  pw.Text('Rs. ${inr(p.amount)}', style: s(9)),
                 ],
               ),
             ),

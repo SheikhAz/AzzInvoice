@@ -52,7 +52,11 @@ class HomeScreen extends ConsumerWidget {
       PageHead(title: business.owner.isEmpty ? 'Today' : 'Hello, ${business.owner.split(' ').first}'),
       Text('Bills for ${business.name}', style: AppText.body(c.muted)),
       const SizedBox(height: Space.md),
-      AppButton(label: 'Create new bill', icon: AppIcons.plus, variant: ButtonVariant.ink, block: true, onPressed: () => nav.go('/bill/new')),
+      Row(children: [
+        short('Quick bill', AppIcons.file, '/bill/quick'),
+        gap,
+        Expanded(child: AppButton(label: 'New bill', icon: AppIcons.plus, variant: ButtonVariant.ink, block: true, onPressed: () => nav.go('/bill/new'))),
+      ]),
       const SizedBox(height: Space.lg),
       StockSurface(
         padding: EdgeInsets.zero,

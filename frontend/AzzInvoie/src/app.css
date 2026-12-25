@@ -198,7 +198,23 @@ h2 { font-size: var(--text-section); }
   .tbl--products td.p-hsn, .tbl--products td.p-pack, .tbl--products td.p-gst { display: grid; gap: var(--space-3xs); color: var(--color-ink); font-size: var(--text-sm); }
   .tbl--stack.tbl--products td[data-label]:not(.tbl__main):not(.tbl__amt)::before { content: attr(data-label); font-size: var(--text-xs); color: var(--color-muted); }
 }
-
+/* Customers on a phone: name and due on top, then GSTIN and phone on their own lines. */
+@container (max-width: 44rem) {
+  .tbl--stack.tbl--customers tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main amt" "gstin gstin" "phone phone";
+    gap: var(--space-2xs) var(--space-md);
+    align-items: start;
+  }
+  .tbl--customers td { min-width: 0; }
+  .tbl--customers td.tbl__main { grid-area: main; }
+  .tbl--customers td.tbl__amt { grid-area: amt; margin: 0; text-align: end; }
+  .tbl--customers td.c-gstin { grid-area: gstin; overflow-wrap: anywhere; }
+  .tbl--customers td.c-phone { grid-area: phone; }
+  .tbl--customers td.c-phone:empty { display: none; }
+  .tbl--customers .tbl__link { white-space: normal; overflow-wrap: anywhere; }
+}
 /* ---------- states ---------- */
 .skel { display: grid; gap: var(--space-md); padding: var(--space-md) 0; }
 .skel__row { display: block; height: var(--space-lg); width: var(--w); border-radius: var(--radius-input); background: var(--color-paper-3); animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
@@ -528,3 +544,4 @@ td .sheet__strong { display: block; }
   .sheet { box-shadow: none; background-image: none; background-color: transparent; border-radius: 0; padding: 0; }
   .sheet--thermal { max-width: none; }
 }
+@media print { .noprint { display: none !important; } }

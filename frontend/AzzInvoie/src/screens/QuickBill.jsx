@@ -4,7 +4,8 @@ import { go, setQuery, useRoute } from '../lib/router'
 import { Button, Choice, Field, Icon, PageHead, Segmented, Select, useToast } from '../components/ui'
 import { GstinLookup } from '../components/GstinLookup'
 import { InvoiceSheet } from '../components/InvoiceSheet'
-import { calcInvoice, checkGstin, GST_SLABS, inr, num, STATE_LIST, todayISO, uid, UNITS } from '../lib/gst'
+import { PaymentDate } from '../components/PaymentDate'
+import { calcInvoice, checkGstin, GST_SLABS, inr, num, STATE_LIST, paymentsFor, todayISO, uid, UNITS } from '../lib/gst'
 import { matchProduct, resolveCustomer, resolveItems } from '../lib/quick'
 
 const blankCustomer = () => ({ id: '', legalName: '', tradeName: '', gstin: '', address: '', stateCode: '', phone: '' })
@@ -23,7 +24,7 @@ export function QuickBill() {
   const toast = useToast()
   const [draft, setDraft] = useState(() => ({
     mode: business.nonGst ? 'simple' : 'gst', date: todayISO(), customer: blankCustomer(), rows: [blankRow()],
-    payStatus: 'pending', paidAmt: '', payMode: 'Cash', gstStatus: '',
+    payStatus: 'pending', paidAmt: '', payMode: 'Cash', payDate: '', gstStatus: '',
   }))
   const [err, setErr] = useState({})
   const [saving, setSaving] = useState(false)
@@ -74,7 +75,7 @@ export function QuickBill() {
     // The bill keeps a GSTIN only when it is a GST bill, even if the saved customer has one.
     const billed = gst ? stored : { ...stored, gstin: '' }
     const amount = draft.payStatus === 'paid' ? calc.grand : draft.payStatus === 'partial' ? num(draft.paidAmt) : 0
-    const inv = buildInvoice({ biz: business, number, customer: billed, draft: { date: draft.date, mode: draft.mode, vehicle: '', items, payments: amount ? [{ date: draft.date, amount, mode: draft.payMode }] : [] } })
+    const inv = buildInvoice({ biz: business, number, customer: billed, draft: { date: draft.date, mode: draft.mode, vehicle: '', items, payments: paymentsFor({ amount, date: draft.payDate || todayISO(), mode: draft.payMode }) } })
     dispatch({ type: 'saveInvoice', invoice: inv, customer: stored, bump: true })
     // Reversed because new products go to the top of the list.
     for (const product of [...products].reverse()) dispatch({ type: 'saveProduct', product })
@@ -112,13 +113,14 @@ export function QuickBill() {
           <div className="sheetwrap"><InvoiceSheet inv={preview} biz={business} paper={business.paper || 'a4'} live /></div>
           <section className="pform__sec" aria-labelledby="qp">
             <h3 id="qp">Payment</h3>
-            <Choice label="Status" value={draft.payStatus} onChange={(v) => set({ payStatus: v })} options={[{ value: 'paid', label: 'Paid' }, { value: 'partial', label: 'Partial' }, { value: 'pending', label: 'On credit' }]} />
+            <Choice label="Status" value={draft.payStatus} onChange={(v) => set({ payStatus: v, payDate: '' })} options={[{ value: 'paid', label: 'Paid' }, { value: 'partial', label: 'Partial' }, { value: 'pending', label: 'On credit' }]} />
             {draft.payStatus === 'partial' && (
               <Field label="Amount paid" error={err.paid}>
                 {(a) => <div className="money"><span aria-hidden="true">&#8377;</span><input {...a} className="input input--money fig" inputMode="decimal" autoComplete="off" value={draft.paidAmt} onChange={(e) => { set({ paidAmt: dec(e.target.value) }); setErr({}) }} /></div>}
               </Field>
             )}
             {draft.payStatus !== 'pending' && <Choice label="Paid by" value={draft.payMode} onChange={(v) => set({ payMode: v })} options={MODES.map((m) => ({ value: m, label: m }))} />}
+            {draft.payStatus !== 'pending' && <PaymentDate value={draft.payDate} onChange={(v) => set({ payDate: v })} />}
           </section>
           <p className="muted pform__tip">Generating the bill also saves this customer and these products. A changed price replaces the saved one.</p>
           <div className="quickbill__foot">

@@ -6,6 +6,7 @@ import urllib.request
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import FilteredRelation, Q
 from django.db.models.functions import Greatest
 from django.utils import timezone
@@ -17,7 +18,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from .models import Business, GstDirectory, GstWatch
+from .models import Business, GstDirectory, GstWatch, SyncRecord
 from .serializers import BusinessSerializer, LoginSerializer, SignupSerializer, UserSerializer
 
 logger = logging.getLogger(__name__)
@@ -192,3 +193,66 @@ def gst_directory(request):
 
 
 gst_lookup.cls.throttle_scope = 'gst'
+
+# --- Sync (customers, products, invoices; always limited to request.user) -------
+
+SYNC_KINDS = {'customer', 'product', 'invoice'}
+MAX_SYNC_BATCH = 100
+MAX_RECORD_BYTES = 100_000
+
+
+def _valid_change(c):
+    if not isinstance(c, dict) or c.get('kind') not in SYNC_KINDS:
+        return False
+    if not all(isinstance(c.get(k), str) and 0 < len(c[k]) <= 64 for k in ('biz', 'id')):
+        return False
+    if c.get('deleted'):
+        return True
+    data = c.get('data')
+    return isinstance(data, dict) and data.get('id') == c['id'] and len(json.dumps(data)) <= MAX_RECORD_BYTES
+
+
+@api_view(['GET', 'POST'])
+def sync(request):
+    if request.method == 'POST':
+        return _sync_push(request)
+    try:
+        offset = max(0, int(request.query_params.get('offset') or 0))
+    except ValueError:
+        return Response({'detail': 'Bad paging values'}, status=400)
+    qs = SyncRecord.objects.filter(owner=request.user).order_by('updated_at', 'id')
+    since = parse_datetime(request.query_params.get('since', '') or '')
+    if since:  # small overlap so a write that committed late is not missed
+        qs = qs.filter(updated_at__gte=since - timedelta(seconds=30))
+    rows = list(qs[offset:offset + 501])
+    more, rows = len(rows) > 500, rows[:500]
+    return Response({
+        'results': [{'biz': r.business_id, 'kind': r.kind, 'id': r.client_id, 'deleted': r.deleted,
+                     'data': None if r.deleted else r.data} for r in rows],
+        'cursor': rows[-1].updated_at.isoformat() if rows else None,
+        'more': more,
+    })
+
+
+def _sync_push(request):
+    device = request.data.get('device')
+    changes = request.data.get('changes')
+    if not (isinstance(device, str) and 0 < len(device) <= 64):
+        return Response({'detail': 'Missing device id'}, status=400)
+    if not (isinstance(changes, list) and len(changes) <= MAX_SYNC_BATCH and all(map(_valid_change, changes))):
+        return Response({'detail': 'Bad sync data'}, status=400)
+    rejected = []
+    with transaction.atomic():
+        for c in changes:
+            key = {'owner': request.user, 'business_id': c['biz'], 'kind': c['kind'], 'client_id': c['id']}
+            row = SyncRecord.objects.select_for_update().filter(**key).first()
+            if row and row.kind == 'invoice' and row.device_id != device:
+                rejected.append({'biz': c['biz'], 'kind': c['kind'], 'id': c['id']})
+                continue
+            row = row or SyncRecord(**key, device_id=device)
+            row.deleted = bool(c.get('deleted'))
+            row.data = {} if row.deleted else c['data']
+            if row.kind == 'invoice' and not row.deleted:
+                row.data = {**row.data, 'deviceId': row.device_id}
+            row.save()
+    return Response({'rejected': rejected})

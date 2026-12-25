@@ -72,3 +72,19 @@ class GstWatch(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['owner', 'gstin'], name='unique_gst_watch')]  # also the index
+
+class SyncRecord(models.Model):
+    """One customer, product or invoice of one user. Every query must filter on owner."""
+    KINDS = [('customer', 'customer'), ('product', 'product'), ('invoice', 'invoice')]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sync_records')
+    business_id = models.CharField(max_length=64)
+    kind = models.CharField(max_length=10, choices=KINDS)
+    client_id = models.CharField(max_length=64)
+    data = models.JSONField(default=dict)
+    device_id = models.CharField(max_length=64, blank=True)  # creator; only it may change an invoice
+    deleted = models.BooleanField(default=False)             # kept so other devices remove it too
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner', 'business_id', 'kind', 'client_id'], name='unique_sync_record')]
+        indexes = [models.Index(fields=['owner', 'updated_at', 'id'], name='sync_owner_idx')]

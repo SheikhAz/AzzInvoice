@@ -50,7 +50,7 @@ export function Settings() {
     toast("CSV downloaded. It opens in Excel.");
   };
   const backup = () => {
-    const { status, error, ...s } = state;
+    const { status, error, token, sync, ...s } = state; // never put the login token in a file
     download(
       `AzzInvoice backup ${todayISO()}.json`,
       JSON.stringify(s),
@@ -274,8 +274,8 @@ export function Settings() {
       <section className="setsec" aria-labelledby="s-bak">
         <h2 id="s-bak">Backup and sync</h2>
         <p>
-          Everything is stored on this device, so the app works with no signal.
-          Cloud backup is not connected, so keep a backup file somewhere safe.
+          The app works with no signal. When you are online, customers, products
+          and invoices sync to your account and show on your other devices.
         </p>
         <p className="muted">
           {data.invoices.length} invoice{data.invoices.length === 1 ? "" : "s"},{" "}

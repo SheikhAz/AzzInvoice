@@ -5,6 +5,7 @@ import { Button, Empty, PageHead, Segmented, useToast } from '../components/ui'
 import { InvoiceSheet } from '../components/InvoiceSheet'
 import { buildInvoicePdf, invoiceFileName } from '../lib/pdf'
 import { dueOf, rupee, fmtDate } from '../lib/gst'
+import { isMine } from '../lib/device'
 
 export function Preview({ id }) {
   const { data, business } = useStore()
@@ -20,6 +21,8 @@ export function Preview({ id }) {
   }, [paper])
 
   if (!inv) return <Empty title="Invoice not found" action={<Button onClick={() => go('/invoices')}>Back to invoices</Button>}>It may have been deleted.</Empty>
+
+  const mine = isMine(inv)
 
   const text = () => {
     const due = dueOf(inv)
@@ -58,16 +61,19 @@ export function Preview({ id }) {
       <PageHead title={inv.number} back="/invoices" />
       <div className="previewbar">
         <Segmented showLabel label="Paper" value={paper} onChange={setPaper} options={[{ value: 'a4', label: 'A4' }, { value: 'thermal', label: 'Thermal' }]} />
-        <div className="previewbar__acts">
-          <Button variant="ink" icon="share" onClick={share} disabled={busy === 'share'} aria-busy={busy === 'share'}>Share on WhatsApp</Button>
-          <Button icon="download" onClick={download} disabled={busy === 'pdf'} aria-busy={busy === 'pdf'}>Download PDF</Button>
-          <Button icon="printer" onClick={() => window.print()}>{paper === 'thermal' ? 'Print thermal' : 'Print A4'}</Button>
-        </div>
+        {mine && (
+          <div className="previewbar__acts">
+            <Button variant="ink" icon="share" onClick={share} disabled={busy === 'share'} aria-busy={busy === 'share'}>Share on WhatsApp</Button>
+            <Button icon="download" onClick={download} disabled={busy === 'pdf'} aria-busy={busy === 'pdf'}>Download PDF</Button>
+            <Button icon="printer" onClick={() => window.print()}>{paper === 'thermal' ? 'Print thermal' : 'Print A4'}</Button>
+          </div>
+        )}
       </div>
-      <div className="print-area sheetwrap"><InvoiceSheet inv={inv} biz={business} paper={paper} /></div>
+      {!mine && <p className="muted noprint">Created on another device. You can view it here; edit, download and print work only on that device.</p>}
+      <div className={mine ? 'print-area sheetwrap' : 'sheetwrap noprint'}><InvoiceSheet inv={inv} biz={business} paper={paper} /></div>
       <div className="previewfoot">
-        <Button icon="edit" onClick={() => go(`/bill/new?edit=${inv.id}`)}>Edit bill</Button>
-        <Button icon="plus" onClick={() => go('/bill/new')}>Create another bill</Button>
+        {mine && <Button icon="edit" onClick={() => go(`/bill/new?edit=${inv.id}`)}>Edit bill</Button>}
+        <Button icon="plus" onClick={() => go('/bill/quick')}>Quick bill</Button>
       </div>
     </>
   )

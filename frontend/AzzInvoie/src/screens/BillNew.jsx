@@ -5,19 +5,21 @@ import { Button, Choice, Field, Icon, Segmented, Select, useToast } from '../com
 import { Modal } from '../components/Modal'
 import { GstinLookup } from '../components/GstinLookup'
 import { InvoiceSheet } from '../components/InvoiceSheet'
-import { calcInvoice, checkGstin, fmtDate, GST_SLABS, inr, num, STATE_LIST, STATES, todayISO, uid } from '../lib/gst'
+import { PaymentDate } from '../components/PaymentDate'
+import { calcInvoice, checkGstin, fmtDate, GST_SLABS, inr, num, STATE_LIST, STATES, paymentsFor, todayISO, uid } from '../lib/gst'
+import { isMine } from '../lib/device'
 
 const blankCustomer = () => ({ id: '', legalName: '', tradeName: '', gstin: '', address: '', stateCode: '', phone: '' })
 const MODES = ['Cash', 'UPI', 'Bank', 'Cheque']
 
 function initialDraft({ query, data, business }) {
-  const base = { mode: business.nonGst ? 'simple' : 'gst', date: todayISO(), vehicle: '', customer: blankCustomer(), items: [], payStatus: 'pending', paidAmt: '', payMode: 'Cash', gstStatus: '' }
-  const src = data.invoices.find((i) => i.id === (query.edit || query.copy))
+  const base = { mode: business.nonGst ? 'simple' : 'gst', date: todayISO(), vehicle: '', customer: blankCustomer(), items: [], payStatus: 'pending', paidAmt: '', payMode: 'Cash', payDate: '', gstStatus: '' }
+  const src = data.invoices.find((i) => i.id === (query.edit || query.copy) && isMine(i))
   if (src) {
     const paid = src.payments.reduce((a, p) => a + p.amount, 0)
     return {
       ...base, mode: src.mode, vehicle: src.vehicle || '', customer: { ...src.customer }, items: src.items.map((i) => ({ ...i, qty: String(i.qty), rate: String(i.rate), discount: String(i.discount || 0) })),
-      ...(query.edit ? { date: src.date, payStatus: paid >= src.calc.grand ? 'paid' : paid > 0 ? 'partial' : 'pending', paidAmt: paid > 0 && paid < src.calc.grand ? String(paid) : '', payMode: src.payments[0]?.mode || 'Cash' } : {}),
+      ...(query.edit ? { date: src.date, payStatus: paid >= src.calc.grand ? 'paid' : paid > 0 ? 'partial' : 'pending', paidAmt: paid > 0 && paid < src.calc.grand ? String(paid) : '', payMode: src.payments[0]?.mode || 'Cash', payDate: src.payments[0] && src.payments[0].date !== todayISO() ? src.payments[0].date : '' } : {}),
     }
   }
   const c = data.customers.find((x) => x.id === query.customer)
@@ -29,7 +31,7 @@ export function BillNew() {
   const { data, business, dispatch } = useStore()
   const { query } = useRoute()
   const toast = useToast()
-  const editing = data.invoices.find((i) => i.id === query.edit)
+  const editing = data.invoices.find((i) => i.id === query.edit && isMine(i))
   const [draft, setDraft] = useState(() => initialDraft({ query, data, business }))
   const [err, setErr] = useState({})
   const [saving, setSaving] = useState(false)
@@ -65,7 +67,7 @@ export function BillNew() {
     setSaving(true)
     const customer = { ...draft.customer, id: draft.customer.id || uid('cus'), gstStatus: draft.gstStatus || draft.customer.gstStatus }
     const amount = draft.payStatus === 'paid' ? calc.grand : draft.payStatus === 'partial' ? num(draft.paidAmt) : 0
-    const inv = buildInvoice({ biz: business, number, id: editing?.id, customer, draft: { ...draft, payments: amount ? [{ date: draft.date, amount, mode: draft.payMode }] : [] } })
+    const inv = buildInvoice({ biz: business, number, id: editing?.id, customer, draft: { ...draft, payments: paymentsFor({ previous: editing?.payments, amount, date: draft.payDate || todayISO(), mode: draft.payMode }) } })
     dispatch({ type: 'saveInvoice', invoice: inv, customer, bump: !editing })
     toast(editing ? `${inv.number} updated` : `${inv.number} created`)
     go(`/invoice/${inv.id}`)
@@ -238,13 +240,14 @@ function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
 
       <section className="pform__sec" aria-labelledby="b7">
         <h3 id="b7"><span className="pform__n">{draft.items.length ? 4 : 2}</span>Payment</h3>
-        <Choice label="Status" value={draft.payStatus} onChange={(v) => set({ payStatus: v })} options={[{ value: 'paid', label: 'Paid' }, { value: 'partial', label: 'Partial' }, { value: 'pending', label: 'On credit' }]} />
+        <Choice label="Status" value={draft.payStatus} onChange={(v) => set({ payStatus: v, payDate: '' })} options={[{ value: 'paid', label: 'Paid' }, { value: 'partial', label: 'Partial' }, { value: 'pending', label: 'On credit' }]} />
         {draft.payStatus === 'partial' && (
           <Field label="Amount paid" error={err.paid}>
             {(a) => <div className="money"><span aria-hidden="true">&#8377;</span><input {...a} className="input input--money fig" name="paid" inputMode="decimal" autoComplete="off" value={draft.paidAmt} onChange={(e) => set({ paidAmt: dec(e.target.value) })} /></div>}
           </Field>
         )}
         {draft.payStatus !== 'pending' && <Choice label="Paid by" value={draft.payMode} onChange={(v) => set({ payMode: v })} options={MODES.map((m) => ({ value: m, label: m }))} />}
+        {draft.payStatus !== 'pending' && <PaymentDate value={draft.payDate} onChange={(v) => set({ payDate: v })} />}
       </section>
     </div>
   )

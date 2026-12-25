@@ -11,6 +11,7 @@ import '../features/lock_screen.dart';
 import '../features/placeholders.dart' hide AuthScreen, WelcomeScreen, SetupScreen, InvoicesScreen;
 import '../features/preview_screen.dart';
 import '../features/products_screen.dart';
+import '../features/quick_bill_screen.dart';
 import '../features/settings_screen.dart';
 import '../features/setup_screen.dart';
 import '../features/welcome_screen.dart';
@@ -59,6 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, s, child) => AppShell(path: s.uri.path, child: child),
         routes: [
           route('/', (_) => const HomeScreen()),
+          route('/bill/quick', (_) => const QuickBillScreen()),
           route('/bill/new', (s) {
             final q = s.uri.queryParameters;
             return NewBillScreen(key: ValueKey(q['edit'] ?? q['copy'] ?? q['customer'] ?? 'new'));

@@ -96,7 +96,18 @@ export function amountInWords(amount) {
   return `${rs}${ps} Only`
 }
 
-export const todayISO = () => new Date().toISOString().slice(0, 10)
+// The date on the user's own clock (toISOString would give yesterday before 5:30 AM in India).
+export const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
+
+/** The payments to store on a bill. Editing a bill keeps the payments already recorded on it. */
+export function paymentsFor({ previous = [], amount, date, mode }) {
+  if (!(amount > 0)) return []
+  const before = r2(previous.reduce((a, p) => a + p.amount, 0))
+  // Same money: only the first payment's date or mode was corrected.
+  if (previous.length && amount === before) return [{ ...previous[0], date, mode }, ...previous.slice(1)]
+  if (previous.length && amount > before) return [...previous, { date, amount: r2(amount - before), mode }]
+  return [{ date, amount, mode }]
+}
 export const fyOf = (iso) => {
   const d = new Date(iso); const y = d.getFullYear() + (d.getMonth() >= 3 ? 0 : -1)
   return `${y}-${String((y + 1) % 100).padStart(2, '0')}`

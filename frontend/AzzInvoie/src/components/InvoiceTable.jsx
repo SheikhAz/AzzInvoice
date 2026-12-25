@@ -1,6 +1,7 @@
 import { A, go } from '../lib/router'
 import { fmtDate, inr, statusOf, dueOf, STATUS_LABEL } from '../lib/gst'
 import { Tag, Menu } from './ui'
+import { isMine } from '../lib/device'
 
 export function InvoiceTable({ invoices, actions, showCustomer = true }) {
   return (
@@ -31,9 +32,11 @@ export function InvoiceTable({ invoices, actions, showCustomer = true }) {
 export const RowMenu = ({ inv, onDuplicate, onEdit, onPaid, onDelete }) => (
   <Menu label={`Actions for ${inv.number}`} items={[
     { label: 'Open', icon: 'file', run: () => go(`/invoice/${inv.id}`) },
-    { label: 'Duplicate', icon: 'copy', run: () => onDuplicate(inv) },
-    { label: 'Edit', icon: 'edit', run: () => onEdit(inv) },
-    ...(statusOf(inv) !== 'paid' ? [{ label: 'Mark paid', icon: 'check', run: () => onPaid(inv) }] : []),
-    { label: 'Delete', icon: 'trash', run: () => onDelete(inv) },
+    ...(isMine(inv) ? [
+      { label: 'Duplicate', icon: 'copy', run: () => onDuplicate(inv) },
+      { label: 'Edit', icon: 'edit', run: () => onEdit(inv) },
+      ...(statusOf(inv) !== 'paid' ? [{ label: 'Mark paid', icon: 'check', run: () => onPaid(inv) }] : []),
+      { label: 'Delete', icon: 'trash', run: () => onDelete(inv) },
+    ] : []),
   ]} />
 )
