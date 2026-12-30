@@ -16,7 +16,7 @@ const SLIDES = [
   {
     k: "bill",
     title: "Simple bills too",
-    text: "Sell to a shop without GST? Switch to a plain bill. Same steps, no tax lines.",
+    text: "Sell to someone without a GSTIN? Switch to a simple bill. Same steps.",
   },
   {
     k: "offline",

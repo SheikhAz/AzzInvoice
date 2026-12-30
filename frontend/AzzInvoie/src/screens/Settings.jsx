@@ -12,7 +12,7 @@ import {
 import { BusinessForm } from "./Entry";
 import { authApi } from "../lib/api";
 import { download, gstr1Rows, toCsv } from "../lib/services";
-import { todayISO, fmtDate } from "../lib/gst";
+import { todayISO, fmtDate, hasTax } from "../lib/gst";
 import { getThemePref, setThemePref } from "../lib/theme";
 import { PDF_THEMES } from "../lib/pdf";
 
@@ -36,7 +36,7 @@ export function Settings() {
     () => data.invoices.filter((i) => i.date.startsWith(month)),
     [data.invoices, month],
   );
-  const gstCount = monthInv.filter((i) => i.mode === "gst").length;
+  const gstCount = monthInv.filter(hasTax).length;
   const hasSample =
     data.invoices.some((i) => i.sample) ||
     data.customers.some((c) => c.sample) ||
@@ -112,8 +112,8 @@ export function Settings() {
         </div>
         <p className="muted" aria-live="polite">
           {gstCount
-            ? `${gstCount} GST invoice${gstCount === 1 ? "" : "s"} in this month.`
-            : "No GST invoices in this month. Simple bills are not part of GSTR-1."}
+            ? `${gstCount} bill${gstCount === 1 ? "" : "s"} with GST in this month.`
+            : "No bills with GST in this month. Bills without GST are not included."}
         </p>
       </section>
 

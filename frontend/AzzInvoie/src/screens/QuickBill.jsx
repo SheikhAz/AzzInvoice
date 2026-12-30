@@ -5,11 +5,11 @@ import { Button, Choice, Field, Icon, PageHead, Segmented, Select, useToast } fr
 import { GstinLookup } from '../components/GstinLookup'
 import { InvoiceSheet } from '../components/InvoiceSheet'
 import { PaymentDate } from '../components/PaymentDate'
-import { calcInvoice, checkGstin, GST_SLABS, inr, num, STATE_LIST, paymentsFor, todayISO, uid, UNITS } from '../lib/gst'
+import { calcInvoice, checkGstin, inr, rateOf, slabOptions, num, STATE_LIST, paymentsFor, todayISO, uid, UNITS } from '../lib/gst'
 import { matchProduct, resolveCustomer, resolveItems } from '../lib/quick'
 
 const blankCustomer = () => ({ id: '', legalName: '', tradeName: '', gstin: '', address: '', stateCode: '', phone: '' })
-const blankRow = () => ({ key: uid('ln'), productId: '', name: '', rate: '', qty: '1', unit: 'Piece', pack: '', hsn: '', gst: 18 })
+const blankRow = () => ({ key: uid('ln'), productId: '', name: '', rate: '', qty: '1', unit: 'Piece', pack: '', hsn: '', gst: '' })
 const MODES = ['Cash', 'UPI', 'Bank', 'Cheque']
 const SHOWN = 6
 const STEPS = ['Billing and customer', 'Products', 'Preview']
@@ -30,8 +30,9 @@ export function QuickBill() {
   const [saving, setSaving] = useState(false)
   const set = (p) => setDraft((d) => ({ ...d, ...p }))
   const gst = draft.mode === 'gst'
+  const taxed = !business.nonGst
   const number = nextNumber(business)
-  // A non-GST bill does not ask for the state, so it is taken as the shop's own.
+  // A non-GST bill starts with the shop's own state.
   const customer = { ...draft.customer, gstin: gst ? draft.customer.gstin : '', stateCode: draft.customer.stateCode || (gst ? '' : business.stateCode) }
   const filled = draft.rows.filter((r) => r.name.trim() || r.rate)
 
@@ -53,7 +54,7 @@ export function QuickBill() {
   const step = wanted > 1 && Object.keys(customerErrors()).length ? 1 : wanted > 2 && Object.keys(itemErrors()).length ? 2 : Math.min(wanted, 3)
   const goStep = (n) => { setQuery({ step: n === 1 ? '' : String(n) }); window.scrollTo(0, 0) }
 
-  const calc = calcInvoice({ items: filled, mode: draft.mode, bizState: business.stateCode, custState: customer.stateCode })
+  const calc = calcInvoice({ items: filled, mode: draft.mode, bizState: business.stateCode, custState: customer.stateCode, registered: taxed })
   const preview = { number, date: draft.date, mode: draft.mode, customer, vehicle: '', calc, payments: [], items: filled }
 
   const next = (e) => {
@@ -71,7 +72,7 @@ export function QuickBill() {
     setSaving(true)
     const stored = resolveCustomer({ ...draft.customer, gstin: gst ? draft.customer.gstin : '', gstStatus: gst ? draft.gstStatus : '' }, data.customers)
     if (!stored.stateCode) stored.stateCode = business.stateCode
-    const { items, products } = resolveItems(filled, data.products, gst)
+    const { items, products } = resolveItems(filled, data.products, draft.mode, taxed)
     // The bill keeps a GSTIN only when it is a GST bill, even if the saved customer has one.
     const billed = gst ? stored : { ...stored, gstin: '' }
     const amount = draft.payStatus === 'paid' ? calc.grand : draft.payStatus === 'partial' ? num(draft.paidAmt) : 0
@@ -99,7 +100,7 @@ export function QuickBill() {
 
       {step === 2 && (
         <form className="pform quickbill" onSubmit={next} noValidate>
-          <ProductSection draft={draft} set={set} err={err} setErr={setErr} products={data.products} calc={calc} filled={filled} />
+          <ProductSection draft={draft} set={set} err={err} setErr={setErr} products={data.products} calc={calc} filled={filled} taxed={taxed} />
           <div className="quickbill__foot">
             <p className="modal__total"><span>Total</span><strong className="fig">&#8377;{inr(calc.grand)}</strong></p>
             <Button onClick={() => goStep(1)}>Back</Button>
@@ -193,9 +194,9 @@ function CustomerSection({ draft, set, err, setErr, business, customers, number 
           {gst && <Field label="Trade name (optional)" autoComplete="off" value={c.tradeName} onChange={(e) => setCust({ tradeName: e.target.value })} />}
           <Field label="Phone (optional)">{(a) => <div className="money"><span aria-hidden="true">+91</span><input {...a} className="input input--phone fig" type="tel" inputMode="numeric" autoComplete="off" value={c.phone} onChange={(e) => setCust({ phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} /></div>}</Field>
         </div>
-        {gst && (
-          <Field label="State" error={err.stateCode} hint="Filled from the GSTIN. It decides CGST + SGST or IGST">
-            {(a) => <Select {...a} value={c.stateCode} onChange={(e) => setCust({ stateCode: e.target.value })} options={[{ value: '', label: 'Choose state' }, ...STATE_LIST.map((s) => ({ value: s.code, label: `${s.code} ${s.name}` }))]} />}
+        {!business.nonGst && (
+          <Field label="State" error={err.stateCode} hint={gst ? 'Filled from the GSTIN. It decides CGST + SGST or IGST' : 'It decides CGST + SGST or IGST'}>
+            {(a) => <Select {...a} value={c.stateCode || (gst ? '' : business.stateCode)} onChange={(e) => setCust({ stateCode: e.target.value })} options={[{ value: '', label: 'Choose state' }, ...STATE_LIST.map((s) => ({ value: s.code, label: `${s.code} ${s.name}` }))]} />}
           </Field>
         )}
         <Field label="Address (optional)">{(a) => <textarea {...a} className="input input--area" rows="2" value={c.address} onChange={(e) => setCust({ address: e.target.value })} />}</Field>
@@ -204,14 +205,14 @@ function CustomerSection({ draft, set, err, setErr, business, customers, number 
   )
 }
 
-function ProductSection({ draft, set, err, setErr, products, calc, filled }) {
+function ProductSection({ draft, set, err, setErr, products, calc, filled, taxed }) {
   const [q, setQ] = useState('')
   const gst = draft.mode === 'gst'
   const { rows } = draft
   const hits = products.filter((p) => !q || has(q, [p.name, p.brand, p.hsn, p.shade]))
   const update = (next) => { set({ rows: next }); setErr({}) }
   const upd = (key, patch) => update(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
-  const fromSaved = (p) => ({ productId: p.id, name: p.name, rate: String(p.price), unit: p.unit, pack: p.pack || '', hsn: p.hsn || '', gst: p.gst ?? 18 })
+  const fromSaved = (p) => ({ productId: p.id, name: p.name, rate: String(p.price), unit: p.unit, pack: p.pack || '', hsn: p.hsn || '', gst: p.gst ?? '' })
   const add = (p) => {
     const empty = rows.find((r) => !r.name.trim() && !r.rate)
     if (empty) upd(empty.key, fromSaved(p))
@@ -256,13 +257,13 @@ function ProductSection({ draft, set, err, setErr, products, calc, filled }) {
                 </div>
                 <Field label="Product name" autoComplete="off" value={r.name} error={err.items && !r.name.trim() ? 'Enter the product name' : ''} onChange={(e) => rename(r, e.target.value)} />
                 <div className="line__grid">
-                  <label className="field"><span className="field__label">{gst ? 'Price before GST' : 'Price'}</span><span className="money"><span aria-hidden="true">&#8377;</span><input className="input input--cell input--rs fig" aria-label={`Price, product ${n}`} aria-invalid={(!!err.items && !(num(r.rate) > 0)) || undefined} inputMode="decimal" value={r.rate} onChange={(e) => upd(r.key, { rate: dec(e.target.value) })} /></span></label>
+                  <label className="field"><span className="field__label">{taxed ? 'Price before GST' : 'Price'}</span><span className="money"><span aria-hidden="true">&#8377;</span><input className="input input--cell input--rs fig" aria-label={`Price, product ${n}`} aria-invalid={(!!err.items && !(num(r.rate) > 0)) || undefined} inputMode="decimal" value={r.rate} onChange={(e) => upd(r.key, { rate: dec(e.target.value) })} /></span></label>
                   <label className="field"><span className="field__label">Quantity</span><input className="input input--cell fig" aria-label={`Quantity, product ${n}`} aria-invalid={(!!err.items && !(num(r.qty) > 0)) || undefined} inputMode="decimal" value={r.qty} onChange={(e) => upd(r.key, { qty: dec(e.target.value) })} /></label>
                   <label className="field"><span className="field__label">Unit</span><Select aria-label={`Unit, product ${n}`} value={r.unit} disabled={!!r.productId} onChange={(e) => upd(r.key, { unit: e.target.value })} options={UNITS} /></label>
-                  {gst && <label className="field"><span className="field__label">GST %</span><Select aria-label={`GST percent, product ${n}`} value={String(r.gst)} onChange={(e) => upd(r.key, { gst: Number(e.target.value) })} options={GST_SLABS.map((g) => ({ value: String(g), label: `${g}%` }))} /></label>}
-                  {gst && <label className="field"><span className="field__label">HSN (optional)</span><input className="input input--cell fig" aria-label={`HSN, product ${n}`} inputMode="numeric" value={r.hsn} onChange={(e) => upd(r.key, { hsn: e.target.value.replace(/\D/g, '').slice(0, 8) })} /></label>}
+                  {taxed && <label className="field"><span className="field__label">GST %</span><Select aria-label={`GST percent, product ${n}`} value={String(rateOf(r, draft.mode))} onChange={(e) => upd(r.key, { gst: Number(e.target.value) })} options={slabOptions(rateOf(r, draft.mode))} /></label>}
+                  {taxed && <label className="field"><span className="field__label">HSN (optional)</span><input className="input input--cell fig" aria-label={`HSN, product ${n}`} inputMode="numeric" value={r.hsn} onChange={(e) => upd(r.key, { hsn: e.target.value.replace(/\D/g, '').slice(0, 8) })} /></label>}
                 </div>
-                <p className="line__amt"><span>{gst ? 'Line total with GST' : 'Line total'}</span><span className="fig">&#8377;{inr(line?.amount || 0)}</span></p>
+                <p className="line__amt"><span>{line?.tax > 0 ? 'Line total with GST' : 'Line total'}</span><span className="fig">&#8377;{inr(line?.amount || 0)}</span></p>
               </li>
             )
           })}

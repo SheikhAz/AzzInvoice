@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { go, setQuery, useRoute } from '../lib/router'
 import { Button, Empty, PageHead, Segmented, Skeleton, useToast, Icon } from '../components/ui'
 import { InvoiceTable, RowMenu } from '../components/InvoiceTable'
-import { statusOf, dueOf, inr0 } from '../lib/gst'
+import { statusOf, dueOf, inr0, hasTax } from '../lib/gst'
 
 const TYPES = [{ value: 'all', label: 'All' }, { value: 'gst', label: 'GST' }, { value: 'simple', label: 'Simple' }]
 const PAY = [{ value: 'all', label: 'All' }, { value: 'paid', label: 'Paid' }, { value: 'pending', label: 'Pending' }]
@@ -21,7 +21,7 @@ export function Invoices() {
   const filtered = t !== 'all' || s !== 'all' || q || from || to
 
   const list = useMemo(() => data.invoices.filter((i) => {
-    if (t !== 'all' && i.mode !== t) return false
+    if (t !== 'all' && hasTax(i) !== (t === 'gst')) return false
     if (s === 'paid' && statusOf(i) !== 'paid') return false
     if (s === 'pending' && statusOf(i) === 'paid') return false
     if (from && i.date < from) return false

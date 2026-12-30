@@ -1,8 +1,8 @@
-import { num, amountInWords, fmtDate, inr, qtyFmt, STATES, statusOf } from '../lib/gst'
+import { num, amountInWords, fmtDate, inr, qtyFmt, STATES, statusOf, hasTax } from '../lib/gst'
 
 /** The bill, as cotton stationery. Used live in Create Bill and as the final preview. */
 export function InvoiceSheet({ inv, biz, paper = 'a4', live = false }) {
-  const gst = inv.mode === 'gst'
+  const gst = hasTax(inv)
   const k = inv.calc
   const rates = [...new Set(k.lines.map((l) => Number(l.gstRate)))]
   const rateTag = (label, div = 1) => (rates.length === 1 ? `${label} @ ${rates[0] / div}%` : label)

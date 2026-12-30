@@ -1,4 +1,4 @@
-import { fmtDate, inr, amountInWords, STATES, qtyFmt, paidOf, dueOf } from './gst'
+import { fmtDate, inr, amountInWords, STATES, qtyFmt, paidOf, dueOf, hasTax } from './gst'
 
 // band = the dark colour (header, balance bar, footer); accent = the light colour (table heads, text on the band).
 export const PDF_THEMES = [
@@ -24,7 +24,7 @@ export async function buildInvoicePdf(inv, biz) {
   const R = W - L
   const CW = R - L // content width
   const FOOT = 12 // footer band height
-  const gst = inv.mode === 'gst'
+  const gst = hasTax(inv)
   const k = inv.calc
   const c = inv.customer
   const paid = paidOf(inv)

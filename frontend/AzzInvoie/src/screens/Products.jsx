@@ -3,13 +3,14 @@ import { useStore } from '../store'
 import { setQuery, useRoute } from '../lib/router'
 import { Button, Choice, Empty, Field, Icon, PageHead, Skeleton, useToast } from '../components/ui'
 import { Modal } from '../components/Modal'
-import { UNITS, inr, uid } from '../lib/gst'
+import { UNITS, inr, slabOptions, uid } from '../lib/gst'
 
 const blank = () => ({ id: uid('prd'), name: '', brand: '', hsn: '', unit: 'Litre', pack: '', price: '', shade: '' })
+// A new product in a GST-registered shop starts at 18%, the rate for paints.
 const PACKS = { Litre: [1, 4, 10, 20], ML: [100, 200, 500], Kg: [1, 5, 10, 20, 40], Piece: [1, 6, 12], Tin: [1, 4, 10], Bucket: [10, 20], Carton: [6, 12, 24] }
 const HSN = ['3208', '3209', '3210', '3214', '3814']
 
-function ProductDialog({ initial, isNew, onSave, onClose }) {
+function ProductDialog({ initial, isNew, registered, onSave, onClose }) {
   const [p, setP] = useState(initial)
   const [err, setErr] = useState({})
   const set = (x) => setP((o) => ({ ...o, ...x }))
@@ -52,9 +53,10 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
               {(PACKS[p.unit] || []).map((n) => <button key={n} type="button" className="quick__b" aria-pressed={String(p.pack) === String(n)} onClick={() => set({ pack: String(n) })}>{n} {p.unit}</button>)}
             </div>
           </div>
-          <Field label="Price of one pack (before GST)" hint="GST is added when you make the bill" error={err.price}>
+          <Field label={registered ? 'Price of one pack (before GST)' : 'Price of one pack'} hint={registered ? 'GST is added on top, on GST and simple bills' : undefined} error={err.price}>
             {(a) => <div className="money"><span aria-hidden="true">&#8377;</span><input {...a} className="input input--money fig" name="price" inputMode="decimal" autoComplete="off" placeholder="0.00" value={p.price} onChange={(e) => set({ price: e.target.value.replace(/[^0-9.]/g, '') })} /></div>}
           </Field>
+          {registered && <Choice label="GST on this product" value={p.gst == null ? '' : String(p.gst)} onChange={(v) => set({ gst: Number(v) })} options={slabOptions(p.gst)} />}
         </section>
 
         <section className="pform__sec" aria-labelledby="pf3">
@@ -71,7 +73,7 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
 
         <p className="pform__sum" aria-live="polite">
           <span className="pform__sumname">{p.name.trim() || 'New product'}{p.pack ? `, ${p.pack} ${p.unit}` : ''}</span>
-          <span className="fig">{price > 0 ? `\u20B9${inr(price)} before GST` : 'GST is added on the bill'}</span>
+          <span className="fig">{price > 0 ? `\u20B9${inr(price)}${registered ? (p.gst == null ? ' before GST' : ` + ${p.gst}% GST`) : ''}` : ''}</span>
         </p>
       </form>
     </Modal>
@@ -79,7 +81,8 @@ function ProductDialog({ initial, isNew, onSave, onClose }) {
 }
 
 export function Products() {
-  const { state, data, dispatch } = useStore()
+  const { state, data, business, dispatch } = useStore()
+  const registered = !business.nonGst
   const { query } = useRoute()
   const toast = useToast()
   const q = (query.q || '').toLowerCase()
@@ -88,7 +91,7 @@ export function Products() {
   const brands = useMemo(() => [...new Set(data.products.map((p) => p.brand).filter(Boolean))], [data.products])
   const rows = useMemo(() => data.products.filter((p) => (!brand || p.brand === brand) && (!q || [p.name, p.brand, p.hsn, p.shade].some((v) => (v || '').toLowerCase().includes(q)))), [data.products, q, brand])
   const closeDialog = useCallback(() => setQuery({ edit: '' }), [])
-  const editing = editId === 'new' ? blank() : data.products.find((p) => p.id === editId)
+  const editing = editId === 'new' ? { ...blank(), ...(registered ? { gst: 18 } : {}) } : data.products.find((p) => p.id === editId)
 
   const del = (p) => {
     dispatch({ type: 'deleteProduct', id: p.id })
@@ -97,7 +100,7 @@ export function Products() {
   return (
     <>
       <PageHead title="Products"><Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add product</Button></PageHead>
-      {editing && <ProductDialog key={editing.id} initial={editing} isNew={editId === 'new'} onClose={closeDialog} onSave={(product) => { dispatch({ type: 'saveProduct', product }); closeDialog() }} />}
+      {editing && <ProductDialog key={editing.id} initial={editing} isNew={editId === 'new'} registered={registered} onClose={closeDialog} onSave={(product) => { dispatch({ type: 'saveProduct', product }); closeDialog() }} />}
       <div className="toolbar">
         <div className="search"><Icon name="search" size={18} /><input className="input" type="search" name="q" aria-label="Search products" placeholder="Name, brand, HSN or shade" value={query.q || ''} onChange={(e) => setQuery({ q: e.target.value })} /></div>
         {brands.length > 1 && (
@@ -108,17 +111,18 @@ export function Products() {
         )}
       </div>
       {state.status === 'loading' ? <Skeleton rows={6} />
-        : data.products.length === 0 ? <Empty title="No products yet" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add your first product</Button>}>Add each paint with its HSN code, pack size and price. GST is added when you make a bill.</Empty>
+        : data.products.length === 0 ? <Empty title="No products yet" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add your first product</Button>}>Add each paint with its HSN code, pack size and price. {registered ? 'Set its GST rate too, and it is added on your bills.' : ''}</Empty>
         : rows.length === 0 ? <Empty title="No match">Try another name, brand or HSN.</Empty>
         : (
           <table className="tbl tbl--stack tbl--products">
-            <thead><tr><th scope="col">Product</th><th scope="col">HSN</th><th scope="col">Pack</th><th scope="col" className="r">Price before GST</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Product</th><th scope="col">HSN</th><th scope="col">Pack</th>{registered && <th scope="col">GST</th>}<th scope="col" className="r">{registered ? 'Price before GST' : 'Price'}</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
                   <td data-label="Product" className="tbl__main"><span className="tbl__name">{p.name}</span><span className="tbl__sub">{[p.brand, p.shade].filter(Boolean).join(', ')}</span></td>
                   <td data-label="HSN" className="p-hsn fig">{p.hsn || 'None'}</td>
                   <td data-label="Pack" className="p-pack fig">{p.pack ? `${p.pack} ${p.unit}` : p.unit}</td>
+                  {registered && <td data-label="GST" className="p-gst fig">{p.gst == null ? 'None' : `${p.gst}%`}</td>}
                   <td data-label="Price" className="r fig tbl__amt">&#8377;{inr(p.price)}</td>
                   <td className="tbl__act">
                     <Button variant="bare" icon="edit" aria-label={`Edit ${p.name}`} className="btn--icon" onClick={() => setQuery({ edit: p.id })} />

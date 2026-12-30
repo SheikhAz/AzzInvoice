@@ -6,7 +6,7 @@ import { Modal } from '../components/Modal'
 import { GstinLookup } from '../components/GstinLookup'
 import { InvoiceSheet } from '../components/InvoiceSheet'
 import { PaymentDate } from '../components/PaymentDate'
-import { calcInvoice, checkGstin, fmtDate, GST_SLABS, inr, num, STATE_LIST, STATES, paymentsFor, todayISO, uid } from '../lib/gst'
+import { calcInvoice, checkGstin, fmtDate, inr, rateOf, slabOptions, num, STATE_LIST, STATES, paymentsFor, todayISO, uid } from '../lib/gst'
 import { isMine } from '../lib/device'
 
 const blankCustomer = () => ({ id: '', legalName: '', tradeName: '', gstin: '', address: '', stateCode: '', phone: '' })
@@ -18,7 +18,7 @@ function initialDraft({ query, data, business }) {
   if (src) {
     const paid = src.payments.reduce((a, p) => a + p.amount, 0)
     return {
-      ...base, mode: src.mode, vehicle: src.vehicle || '', customer: { ...src.customer }, items: src.items.map((i) => ({ ...i, qty: String(i.qty), rate: String(i.rate), discount: String(i.discount || 0) })),
+      ...base, mode: src.mode, vehicle: src.vehicle || '', customer: { ...src.customer }, items: src.items.map((i, n) => ({ ...i, ...(src.mode === 'simple' ? { gst: src.calc.lines[n]?.gstRate ?? 0 } : {}), qty: String(i.qty), rate: String(i.rate), discount: String(i.discount || 0) })),
       ...(query.edit ? { date: src.date, payStatus: paid >= src.calc.grand ? 'paid' : paid > 0 ? 'partial' : 'pending', paidAmt: paid > 0 && paid < src.calc.grand ? String(paid) : '', payMode: src.payments[0]?.mode || 'Cash', payDate: src.payments[0] && src.payments[0].date !== todayISO() ? src.payments[0].date : '' } : {}),
     }
   }
@@ -42,7 +42,7 @@ export function BillNew() {
   const gst = draft.mode === 'gst'
   const close = () => go(editing ? `/invoice/${editing.id}` : '/')
 
-  const calc = useMemo(() => calcInvoice({ items: draft.items, mode: draft.mode, bizState: business.stateCode, custState: draft.customer.stateCode }), [draft.items, draft.mode, draft.customer.stateCode, business.stateCode])
+  const calc = useMemo(() => calcInvoice({ items: draft.items, mode: draft.mode, bizState: business.stateCode, custState: draft.customer.stateCode, registered: !business.nonGst }), [draft.items, draft.mode, draft.customer.stateCode, business.stateCode, business.nonGst])
   const liveInv = { number, date: draft.date, mode: draft.mode, customer: draft.customer, vehicle: draft.vehicle, calc, payments: [], items: draft.items }
   const focusInvalid = () => requestAnimationFrame(() => document.querySelector('.modal [aria-invalid="true"]')?.focus())
 
@@ -152,7 +152,7 @@ function Step1({ draft, set, setCust, business, data, number, err, setErr, onSub
 
       <section className="pform__sec" aria-labelledby="b3">
         <h3 id="b3"><span className="pform__n">3</span>Where is it going?</h3>
-        <Field label="State" error={err.stateCode} hint={c.stateCode ? `Tax on this bill: ${gst ? (c.stateCode !== business.stateCode ? 'IGST' : 'CGST + SGST') : 'none'}` : 'It decides CGST + SGST or IGST'}>
+        <Field label="State" error={err.stateCode} hint={c.stateCode ? `Tax on this bill: ${!business.nonGst ? (c.stateCode !== business.stateCode ? 'IGST' : 'CGST + SGST') : 'none'}` : 'It decides CGST + SGST or IGST'}>
           {(a) => <Select {...a} name="state" value={c.stateCode} onChange={(e) => setCust({ stateCode: e.target.value })} options={[{ value: '', label: 'Choose state' }, ...STATE_LIST.map((s) => ({ value: s.code, label: `${s.code} ${s.name}` }))]} />}
         </Field>
         <Field label="Address (optional)">{(a) => <textarea {...a} className="input input--area" rows="2" name="address" value={c.address} onChange={(e) => setCust({ address: e.target.value })} />}</Field>
@@ -164,8 +164,10 @@ function Step1({ draft, set, setCust, business, data, number, err, setErr, onSub
 
 function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
   const [q, setQ] = useState('')
+  const taxed = !business.nonGst
+  const showTax = gst || calc.tax > 0
   const hits = products.filter((p) => !q || [p.name, p.brand, p.hsn, p.shade].some((v) => (v || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 5)
-  const add = (p) => { set({ items: [...draft.items, { key: uid('ln'), productId: p.id, name: p.name, hsn: p.hsn, unit: p.unit, pack: p.pack, qty: '1', rate: String(p.price), discount: '0', gst: p.gst ?? 18 }] }); setQ(''); setErr({ ...err, items: '' }) }
+  const add = (p) => { set({ items: [...draft.items, { key: uid('ln'), productId: p.id, name: p.name, hsn: p.hsn, unit: p.unit, pack: p.pack, qty: '1', rate: String(p.price), discount: '0', gst: p.gst ?? '' }] }); setQ(''); setErr({ ...err, items: '' }) }
   const upd = (i, patch) => set({ items: draft.items.map((it, n) => (n === i ? { ...it, ...patch } : it)) })
   const dec = (s) => s.replace(/[^0-9.]/g, '')
 
@@ -194,7 +196,7 @@ function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
             {draft.items.map((it, i) => (
               <li className="line" key={it.key || i}>
                 <div className="line__top">
-                  <div><span className="line__name">{it.name}</span><span className="line__sub">{[gst && it.hsn && `HSN ${it.hsn}`, it.pack && `${it.pack} ${it.unit}`, gst && `GST ${it.gst}%`].filter(Boolean).join(', ')}</span></div>
+                  <div><span className="line__name">{it.name}</span><span className="line__sub">{[taxed && it.hsn && `HSN ${it.hsn}`, it.pack && `${it.pack} ${it.unit}`, taxed && `GST ${rateOf(it, draft.mode)}%`].filter(Boolean).join(', ')}</span></div>
                   <Button variant="bare" icon="x" className="btn--icon" aria-label={`Remove ${it.name}`} onClick={() => set({ items: draft.items.filter((_, n) => n !== i) })} />
                 </div>
                 <div className="line__grid">
@@ -207,7 +209,7 @@ function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
                   </div>
                   <label className="field"><span className="field__label">Rate</span><span className="money"><span aria-hidden="true">&#8377;</span><input className="input input--cell input--rs fig" aria-label={`Rate, ${it.name}`} inputMode="decimal" value={it.rate} onChange={(e) => upd(i, { rate: dec(e.target.value) })} /></span></label>
                   <label className="field"><span className="field__label">Discount</span><span className="money money--end"><input className="input input--cell fig" aria-label={`Discount percent, ${it.name}`} inputMode="decimal" value={it.discount} onChange={(e) => upd(i, { discount: String(Math.min(100, num(dec(e.target.value)))) })} /><span aria-hidden="true">%</span></span></label>
-                  {gst && <label className="field"><span className="field__label">GST</span><Select aria-label={`GST percent, ${it.name}`} value={String(it.gst)} onChange={(e) => upd(i, { gst: Number(e.target.value) })} options={GST_SLABS.map((g) => ({ value: String(g), label: `${g}%` }))} /></label>}
+                  {taxed && <label className="field"><span className="field__label">GST</span><Select aria-label={`GST percent, ${it.name}`} value={String(rateOf(it, draft.mode))} onChange={(e) => upd(i, { gst: Number(e.target.value) })} options={slabOptions(rateOf(it, draft.mode))} /></label>}
                 </div>
                 <p className="line__amt"><span>Line total</span><span className="fig">&#8377;{inr(calc.lines[i]?.taxable || 0)}</span></p>
               </li>
@@ -219,7 +221,7 @@ function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
       {draft.items.length > 0 && (
         <section className="pform__sec" aria-labelledby="b6">
           <h3 id="b6"><span className="pform__n">3</span>Tax</h3>
-          {gst ? (
+          {showTax ? (
             <>
               <p className="taxbox__why">{calc.inter ? `Sold from ${STATES[business.stateCode] || 'your state'} to ${STATES[draft.customer.stateCode]}: IGST applies.` : `Sold within ${STATES[business.stateCode] || 'your state'}: tax splits into CGST and SGST.`}</p>
               <table className="tbl tbl--mini">
@@ -227,11 +229,11 @@ function Step2({ draft, set, calc, business, products, err, setErr, gst }) {
                 <tbody>{calc.hsn.map((h) => (<tr key={`${h.hsn}${h.rate}`}><td className="fig">{h.hsn}</td><td className="r fig">{inr(h.taxable)}</td><td className="r fig">{h.rate}%</td>{calc.inter ? <td className="r fig">{inr(h.igst)}</td> : <><td className="r fig">{inr(h.cgst)}</td><td className="r fig">{inr(h.sgst)}</td></>}</tr>))}</tbody>
               </table>
             </>
-          ) : <p className="taxbox__why">Simple bill: no tax lines.</p>}
+          ) : <p className="taxbox__why">{taxed ? 'No GST on these items.' : 'Your shop is set up without GST, so no tax is added.'}</p>}
           <dl className="totals">
             <div><dt>Subtotal</dt><dd className="fig">{inr(calc.gross)}</dd></div>
             <div><dt>Total discount</dt><dd className="fig">-{inr(calc.discount)}</dd></div>
-            {gst && <div><dt>Tax</dt><dd className="fig">{inr(calc.tax)}</dd></div>}
+            {showTax && <div><dt>Tax</dt><dd className="fig">{inr(calc.tax)}</dd></div>}
             <div><dt>Round off</dt><dd className="fig">{calc.roundOff > 0 ? '+' : ''}{inr(calc.roundOff)}</dd></div>
             <div className="totals__grand"><dt>Grand total</dt><dd className="fig">&#8377;{inr(calc.grand)}</dd></div>
           </dl>

@@ -230,7 +230,7 @@ export function useCustomerDue() {
 }
 
 export function buildInvoice({ biz, draft, number, id, customer }) {
-  const calc = calcInvoice({ items: draft.items, mode: draft.mode, bizState: biz.stateCode, custState: customer.stateCode })
+  const calc = calcInvoice({ items: draft.items, mode: draft.mode, bizState: biz.stateCode, custState: customer.stateCode, registered: !biz.nonGst })
   return {
     id: id || uid('inv'), number, date: draft.date, mode: draft.mode, customer, vehicle: draft.vehicle,
     items: draft.items, calc, payments: draft.payments || [], createdAt: new Date().toISOString(),

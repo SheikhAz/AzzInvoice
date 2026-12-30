@@ -4,7 +4,7 @@ import { go } from '../lib/router'
 import { Button, Empty, PageHead, Segmented, useToast } from '../components/ui'
 import { InvoiceSheet } from '../components/InvoiceSheet'
 import { buildInvoicePdf, invoiceFileName } from '../lib/pdf'
-import { dueOf, rupee, fmtDate } from '../lib/gst'
+import { dueOf, rupee, fmtDate, hasTax } from '../lib/gst'
 import { isMine } from '../lib/device'
 
 export function Preview({ id }) {
@@ -27,7 +27,7 @@ export function Preview({ id }) {
   const text = () => {
     const due = dueOf(inv)
     return [
-      `${inv.mode === 'gst' ? 'Tax invoice' : 'Bill'} ${inv.number} from ${business.name}`,
+      `${hasTax(inv) ? 'Tax invoice' : 'Bill'} ${inv.number} from ${business.name}`,
       `Date ${fmtDate(inv.date)}`,
       `Total ${rupee(inv.calc.grand)}${due > 0 ? `, balance due ${rupee(due)}` : ', paid'}`,
       business.upi && due > 0 ? `Pay by UPI: ${business.upi}` : '',

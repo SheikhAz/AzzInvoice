@@ -189,7 +189,7 @@ h2 { font-size: var(--text-section); }
 
 /* Products on a phone: name and price on top, then HSN, pack and GST each with its label, actions at the end. */
 @container (max-width: 44rem) {
-  .tbl--stack.tbl--products tr { display: grid; grid-template-columns: 5rem 7rem 1fr; grid-template-areas: "main main amt" "hsn pack act"; gap: var(--space-xs) var(--space-md); align-items: end; }
+  .tbl--stack.tbl--products tr { display: grid; grid-template-columns: 4.5rem 5.5rem 3.5rem 1fr; grid-template-areas: "main main main amt" "hsn pack gst act"; gap: var(--space-xs) var(--space-md); align-items: end; }
   .tbl--products td { order: 0; min-width: 0; }
   .tbl--products td.tbl__main { grid-area: main; align-self: start; }
   .tbl--products td.tbl__amt { grid-area: amt; align-self: start; margin: 0; text-align: end; font-weight: 500; }

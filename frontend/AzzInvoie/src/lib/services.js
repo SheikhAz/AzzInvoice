@@ -1,4 +1,4 @@
-import { checkGstin, STATES } from './gst'
+import { checkGstin, STATES, hasTax } from './gst'
 import { api } from './api'
 import { localGst, saveLocalGst } from './gstCache'
 
@@ -38,7 +38,7 @@ export const toCsv = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\
 export function gstr1Rows(invoices) {
   const head = ['GSTIN of recipient', 'Receiver name', 'Invoice number', 'Invoice date', 'Invoice value', 'Place of supply', 'Rate %', 'Taxable value', 'IGST', 'CGST', 'SGST']
   const rows = [head]
-  for (const inv of invoices.filter((i) => i.mode === 'gst')) {
+  for (const inv of invoices.filter(hasTax)) {
     const byRate = new Map()
     for (const l of inv.calc.lines) {
       const r = byRate.get(l.gstRate) || { taxable: 0, igst: 0, cgst: 0, sgst: 0 }

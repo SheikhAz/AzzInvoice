@@ -9,7 +9,7 @@ import './landing.css'
 
 const FEATURES = [
   { icon: 'search', title: 'GSTIN lookup', text: 'Type a GSTIN and the state and tax split are worked out for you.' },
-  { icon: 'file', title: 'GST and simple bills', text: 'Make a tax invoice with CGST, SGST or IGST, or a plain bill without tax.' },
+  { icon: 'file', title: 'GST and simple bills', text: 'Make a tax invoice with CGST, SGST or IGST, or a simple bill for customers without a GSTIN.' },
   { icon: 'share', title: 'Share and print', text: 'Send the bill on WhatsApp, download the PDF, or print on A4 or thermal paper.' },
   { icon: 'users', title: 'Udhaar ledger', text: 'See who still has to pay and record full or part payments.' },
   { icon: 'box', title: 'Customers and products', text: 'Save them once and pick them while you make a bill.' },

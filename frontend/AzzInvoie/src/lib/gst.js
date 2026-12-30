@@ -10,7 +10,16 @@ export const STATES = {
   '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh',
 }
 export const STATE_LIST = Object.entries(STATES).map(([code, name]) => ({ code, name }))
-export const GST_SLABS = [0, 5, 12, 18, 28]
+export const GST_SLABS = [0, 5, 18, 40] // rates in force since 22 Sep 2025
+// Dropdown choices. An older product or bill keeps its 12% or 28% visible until someone changes it.
+export const slabOptions = (current) => {
+  const list = current === '' || current == null || GST_SLABS.includes(Number(current)) ? GST_SLABS : [...GST_SLABS, Number(current)].sort((a, b) => a - b)
+  return list.map((g) => ({ value: String(g), label: `${g}%` }))
+}
+// A line with no rate chosen: a GST invoice assumes 18%, a simple bill adds nothing.
+export const rateOf = (item, mode) => (item.gst === '' || item.gst == null ? (mode === 'gst' ? 18 : 0) : num(item.gst))
+// True when the bill charges GST, whichever bill type it is.
+export const hasTax = (inv) => inv.mode === 'gst' || inv.calc.tax > 0
 export const UNITS = ['Litre','ML','Kg', 'Piece', 'Tin', 'Bucket', 'Carton']
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
@@ -42,14 +51,15 @@ export const rupee = (n) => `\u20B9${inr(n)}`
 export const qtyFmt = (n) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 }).format(Number(n) || 0)
 
 /** Place of supply decides the split: same state is CGST + SGST, different state is IGST. */
-export function calcInvoice({ items, mode, bizState, custState }) {
-  const gst = mode === 'gst'
+export function calcInvoice({ items, mode, bizState, custState, registered = false }) {
+  // Only a GST-registered shop may collect tax, on either bill type.
+  const gst = mode === 'gst' || registered
   const inter = gst && !!bizState && !!custState && bizState !== custState
   const lines = items.map((it) => {
     const gross = r2(num(it.qty) * num(it.rate))
     const disc = r2((gross * num(it.discount)) / 100)
     const taxable = r2(gross - disc)
-    const gstRate = gst ? num(it.gst) : 0
+    const gstRate = gst ? rateOf(it, mode) : 0
     const tax = r2((taxable * gstRate) / 100)
     const half = r2(tax / 2)
     return { ...it, gross, disc, taxable, gstRate, igst: inter ? tax : 0, cgst: inter ? 0 : half, sgst: inter ? 0 : r2(tax - half), tax, amount: r2(taxable + tax) }
