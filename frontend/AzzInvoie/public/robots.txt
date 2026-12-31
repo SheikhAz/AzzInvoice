@@ -1,0 +1,8 @@
+# Search and AI crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot, GPTBot) are all allowed.
+# GPTBot is for model training. To opt out, add:
+#   User-agent: GPTBot
+#   Disallow: /
+User-agent: *
+Allow: /
+
+Sitemap: https://azz-invoice.vercel.app/sitemap.xml

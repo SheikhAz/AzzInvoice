@@ -1,0 +1,20 @@
+# AzzInvoice
+
+> Billing software for shops, retailers and distributors in India. GST tax invoices and bills without tax, udhaar (credit) tracking, PDF and printing, monthly GST CSV export. Website and Android app.
+
+Not included: stock tracking, barcode scanning, e-invoicing (IRN), e-way bills, accounting, return filing.
+
+## Pages
+- [Everything you need to bill your customers](https://azz-invoice.vercel.app/features/): What AzzInvoice does: GST and simple bills, GSTIN lookup, udhaar tracking, PDF, A4 and thermal printing, monthly GSTR-1 CSV and backups.
+- [GST billing software for shops and distributors](https://azz-invoice.vercel.app/gst-billing-software/): Make GST tax invoices with CGST, SGST or IGST, HSN codes and GSTIN lookup, then share, print and export them. Website and Android app.
+- [Who AzzInvoice is for](https://azz-invoice.vercel.app/industries/): How retailers, distributors, hardware stores and paint shops can use AzzInvoice for billing, and where it may not fit.
+- [Billing for retail shops](https://azz-invoice.vercel.app/industries/retail/): Counter billing for small retailers: quick bills, GST or non-GST, thermal or A4 print, and udhaar tracking.
+- [Billing for distributors and wholesalers](https://azz-invoice.vercel.app/industries/distributors/): B2B billing with GSTIN lookup, IGST for other states, vehicle number, part payments and invoice search.
+- [Billing for hardware stores](https://azz-invoice.vercel.app/industries/hardware-stores/): Bill hardware sales by piece, kg, carton or tin with HSN codes, line discounts and credit tracking.
+- [Billing for paint shops](https://azz-invoice.vercel.app/industries/paint-shops/): Paint shop billing with litre and bucket packs, brand and shade on products, paint HSN codes and udhaar tracking.
+- [Frequently asked questions](https://azz-invoice.vercel.app/faq/): Plain answers about billing software, GST invoices, offline use, data storage, units and what AzzInvoice does not do.
+- [About AzzInvoice](https://azz-invoice.vercel.app/about/): AzzInvoice is a billing app built by Sheikh Azmatulla, a computer science engineering student in Chhattisgarh, India.
+- [What is GST billing software?](https://azz-invoice.vercel.app/blog/what-is-gst-billing-software/): What GST billing software does, what it does not do, and whether your shop needs it.
+- [GST invoice vs regular invoice](https://azz-invoice.vercel.app/blog/gst-invoice-vs-regular-invoice/): Tax invoice, bill of supply and ordinary bill compared, with the details a GST tax invoice must carry.
+- [How to choose billing software for a small business in India](https://azz-invoice.vercel.app/blog/choose-billing-software-small-business-india/): A practical checklist to test billing software before your shop depends on it.
+- [Common billing mistakes small businesses should avoid](https://azz-invoice.vercel.app/blog/common-billing-mistakes-small-businesses/): Common billing slips, such as wrong state, reused numbers and unrecorded payments, and how to prevent each.

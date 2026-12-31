@@ -111,7 +111,7 @@ export function Products() {
         )}
       </div>
       {state.status === 'loading' ? <Skeleton rows={6} />
-        : data.products.length === 0 ? <Empty title="No products yet" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add your first product</Button>}>Add each paint with its HSN code, pack size and price. {registered ? 'Set its GST rate too, and it is added on your bills.' : ''}</Empty>
+        : data.products.length === 0 ? <Empty title="No products yet" action={<Button variant="ink" icon="plus" onClick={() => setQuery({ edit: 'new' })}>Add your first product</Button>}>Add each product with its HSN code, pack size and price. {registered ? 'Set its GST rate too, and it is added on your bills.' : ''}</Empty>
         : rows.length === 0 ? <Empty title="No match">Try another name, brand or HSN.</Empty>
         : (
           <table className="tbl tbl--stack tbl--products">

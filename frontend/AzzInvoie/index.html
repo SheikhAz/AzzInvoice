@@ -3,20 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="GST and simple bills for paint distributors and shop owners, saved on your phone so they work offline." />
+    <title>AzzInvoice: GST Billing Software for Shops in India</title>
+    <meta name="description" content="Make GST and simple bills, track udhaar, and share or print invoices. For retailers, distributors and shops in India. Website and Android app." />
+    <link rel="canonical" href="https://azz-invoice.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AzzInvoice" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="AzzInvoice: GST Billing Software for Shops in India" />
+    <meta property="og:description" content="Make GST and simple bills, track udhaar, and share or print invoices." />
+    <meta property="og:url" content="https://azz-invoice.vercel.app/" />
+    <meta property="og:image" content="https://azz-invoice.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AzzInvoice: GST and simple bills for shops in India" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Search Console: paste <meta name="google-site-verification" content="..."> here -->
     <meta name="theme-color" content="#f6f3f0" />
     <script>try{var p=localStorage.getItem('rangbill.theme')||'system';document.documentElement.dataset.theme=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch(e){}</script>
+    <script>
+      // App screens share this file. Keep them out of search results.
+      if (location.pathname !== '/') {
+        document.querySelector('link[rel="canonical"]').remove()
+        var m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m)
+      }
+    </script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[
+        {"@type":"WebSite","@id":"https://azz-invoice.vercel.app/#website","url":"https://azz-invoice.vercel.app/","name":"AzzInvoice","inLanguage":"en-IN"},
+        {"@type":"SoftwareApplication","@id":"https://azz-invoice.vercel.app/#app","name":"AzzInvoice","url":"https://azz-invoice.vercel.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android","description":"Billing software for shops, retailers and distributors in India: GST and simple bills, udhaar tracking, PDF, printing and monthly GST export.","image":"https://azz-invoice.vercel.app/og-image.png","author":{"@type":"Person","@id":"https://azz-invoice.vercel.app/about/#developer","name":"Sheikh Azmatulla"}}
+      ]}
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>AzzInvoice, GST billing for paint shops</title>
     <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
-    <div id="root"></div>
-    <noscript>AzzInvoice needs JavaScript to run.</noscript>
+    <div id="root">
+      <!-- Readable before JavaScript runs. React replaces it. -->
+      <main id="main" style="max-width:46rem;margin:0 auto;padding:1rem">
+        <h1>AzzInvoice: GST billing software for shops in India</h1>
+        <p>Make GST tax invoices and simple bills, track udhaar, and share or print your bills. Built for retailers, distributors, hardware stores, paint shops and other small businesses. Available as a website and an Android app.</p>
+        <p><a href="/features/">Features</a> · <a href="/gst-billing-software/">GST billing software</a> · <a href="/industries/">Who it is for</a> · <a href="/blog/">Guides</a> · <a href="/faq/">FAQ</a> · <a href="/about/">About</a></p>
+      </main>
+    </div>
+    <script>
+      // Signed-in shop owners and app screens should not see a flash of the text above.
+      try {
+        if (location.pathname !== '/' || JSON.parse(localStorage.getItem('rangbill.v1') || '{}').signedIn) document.getElementById('root').textContent = ''
+      } catch (e) {}
+    </script>
+    <noscript><p style="text-align:center">The billing app needs JavaScript to run.</p></noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -6,6 +6,7 @@ import { Button, Icon } from '../components/ui'
 import { APP_DOWNLOAD_URL } from '../lib/site'
 import { statsApi } from '../lib/api'
 import './landing.css'
+import './landing-footer.css'
 
 const FEATURES = [
   { icon: 'search', title: 'GSTIN lookup', text: 'Type a GSTIN and the state and tax split are worked out for you.' },
@@ -153,7 +154,12 @@ const REVEAL = [
   '.land__intro > p',
   '.land__part',
 ].join(', ')
-
+const openPage = (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return // let "open in new tab" work
+  e.preventDefault()
+  e.stopPropagation()
+  window.location.assign(e.currentTarget.getAttribute('href'))
+}
 export function Landing({ section }) {
   const rootRef = useRef(null)
   useScrollEffects(rootRef)
@@ -184,7 +190,7 @@ export function Landing({ section }) {
         <section className="land__hero">
           <div className="land__pitch">
             <h1>Billing for your shop, without the paperwork</h1>
-            <p className="lead">AzzInvoice makes GST and simple bills, keeps track of udhaar, and saves your records on your own device. Use it on this website or in the Android app.</p>
+            <p className="lead">AzzInvoice is GST billing software for shops, retailers and distributors. Make GST and simple bills, keep track of udhaar, and use it on this website or in the Android app.</p>
             <div className="land__cta">
               {!signedIn && <Button variant="ink" icon="plus" onClick={() => enter('/signup')}>Create free account</Button>}
               <Download />
@@ -193,7 +199,7 @@ export function Landing({ section }) {
           <div className="stock land__bill">
             <div className="land__example" aria-label="Example bill" role="img">
               <p className="land__billhead"><strong>Tax invoice</strong><span className="fig">No. 0042</span></p>
-              <p><span>Interior emulsion 20 L</span><span className="fig">3,200.00</span></p>
+              <p><span>Ceiling fan × 2</span><span className="fig">3,200.00</span></p>
               <p><span>Wall primer 10 L</span><span className="fig">1,100.00</span></p>
               <p className="land__sub"><span>CGST 9%</span><span className="fig">387.00</span></p>
               <p className="land__sub"><span>SGST 9%</span><span className="fig">387.00</span></p>
@@ -265,10 +271,10 @@ export function Landing({ section }) {
                 <div><dt>Web</dt><dd>React, Vite, JavaScript</dd></div>
                 <div><dt>Android app</dt><dd>Flutter, Dart, Riverpod</dd></div>
                 <div><dt>Backend</dt><dd>Python, Django, Django REST Framework</dd></div>
-                <div><dt>Data Storage</dt><dd>On your device for billing records, SQLite on the server</dd></div>
+                <div><dt>Data Storage</dt><dd>On your device, synced to your account (SQLite on the server)</dd></div>
                 <div><dt>Authentication</dt><dd>Django REST Framework token authentication</dd></div>
               </dl>
-              <p>The Django backend handles login, business profiles and GSTIN lookup, with caching to avoid repeat lookups. Invoices, customers and products stay on the user’s device.</p>
+              <p>The Django backend handles login, business profiles, GSTIN lookup and sync. Invoices, customers and products are saved on the user’s device first and synced to their account when online.</p>
               <p>I used AI-assisted coding to speed up parts of the development while staying involved in the technical decisions, integration and problem-solving.</p>
             </div>
           </article>
@@ -283,6 +289,17 @@ export function Landing({ section }) {
           </article>
         </section>
       </main>
+
+      {/* Plain links: these are static pages, outside the app's router. */}
+      <footer className="wrap land__foot">
+        <nav aria-label="More about AzzInvoice">
+          <a href="/features/" onClick={openPage}>Features</a>
+          <a href="/gst-billing-software/" onClick={openPage}>GST billing software</a>
+          <a href="/industries/" onClick={openPage}>Who it is for</a>
+          <a href="/blog/" onClick={openPage}>Guides</a>
+          <a href="/faq/" onClick={openPage}>FAQ</a>
+        </nav>
+      </footer>
     </div>
   )
 }
